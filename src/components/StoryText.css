@@ -1,0 +1,30 @@
+.story-text {
+  cursor: pointer;
+  padding: 16px;
+  position: relative;
+  min-height: 120px;
+}
+
+.story-text__body {
+  font-size: 0.95rem;
+  line-height: 2;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  letter-spacing: 0.05em;
+}
+
+.story-text__cursor {
+  display: inline-block;
+  color: var(--color-primary);
+  animation: blink 0.8s step-start infinite;
+  font-weight: bold;
+}
+
+.story-text__hint {
+  position: absolute;
+  bottom: 4px;
+  right: 12px;
+  font-size: 0.7rem;
+  color: var(--color-text-sub);
+  opacity: 0.6;
+}

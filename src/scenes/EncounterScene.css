@@ -1,0 +1,75 @@
+.encounter-scene {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.encounter-scene__inner {
+  max-width: 600px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  animation: fadeIn 0.6s ease;
+}
+
+.encounter-scene__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--color-text-sub);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+
+.encounter-scene__card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  animation: fadeInUp 0.6s ease;
+}
+
+.encounter-scene__avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid var(--color-primary);
+  box-shadow: 0 0 24px rgba(124,106,255,0.5);
+  background: linear-gradient(135deg, #1e1040, #0d0d22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.5rem;
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+.encounter-scene__name {
+  font-family: var(--font-title);
+  font-size: 2rem;
+  color: var(--color-text);
+  letter-spacing: 0.2em;
+}
+
+.encounter-scene__appearance {
+  font-size: 0.95rem;
+  color: var(--color-text-sub);
+  line-height: 2;
+  text-align: center;
+  max-width: 400px;
+}
+
+.encounter-scene__start-btn {
+  font-size: 1rem;
+  padding: 12px 36px;
+  letter-spacing: 0.1em;
+}

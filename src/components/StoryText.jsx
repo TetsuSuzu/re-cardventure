@@ -1,0 +1,49 @@
+import { useState, useEffect, useRef } from 'react'
+import './StoryText.css'
+
+export default function StoryText({ text, speed = 28, onComplete }) {
+  const [displayed, setDisplayed] = useState('')
+  const [done, setDone] = useState(false)
+  const indexRef = useRef(0)
+  const timerRef = useRef(null)
+
+  useEffect(() => {
+    // テキストが変わったらリセット
+    setDisplayed('')
+    setDone(false)
+    indexRef.current = 0
+
+    if (!text) return
+
+    timerRef.current = setInterval(() => {
+      indexRef.current += 1
+      setDisplayed(text.slice(0, indexRef.current))
+      if (indexRef.current >= text.length) {
+        clearInterval(timerRef.current)
+        setDone(true)
+        onComplete?.()
+      }
+    }, speed)
+
+    return () => clearInterval(timerRef.current)
+  }, [text, speed]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // クリックでスキップ
+  const handleSkip = () => {
+    if (done) return
+    clearInterval(timerRef.current)
+    setDisplayed(text)
+    setDone(true)
+    onComplete?.()
+  }
+
+  return (
+    <div className="story-text" onClick={handleSkip}>
+      <p className="story-text__body">
+        {displayed}
+        {!done && <span className="story-text__cursor">|</span>}
+      </p>
+      {!done && <div className="story-text__hint">クリックでスキップ</div>}
+    </div>
+  )
+}

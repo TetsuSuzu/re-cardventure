@@ -1,0 +1,144 @@
+.battle-scene {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at top, #1a0510 0%, var(--color-bg) 60%);
+}
+
+.battle-scene__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--color-border);
+  background: rgba(18,18,42,0.9);
+}
+
+.battle-scene__logo {
+  font-family: var(--font-title);
+  font-size: 1rem;
+  color: var(--color-primary);
+  letter-spacing: 0.08em;
+}
+
+.battle-scene__turn {
+  font-size: 0.9rem;
+  color: var(--color-text-sub);
+  letter-spacing: 0.06em;
+}
+
+.battle-scene__body {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr auto;
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 16px;
+  gap: 12px;
+}
+
+.battle-scene__side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.battle-scene__side--cpu    { flex-direction: column; align-items: flex-end; }
+.battle-scene__side--player { flex-direction: column; align-items: flex-start; }
+
+.battle-scene__card-wrap {
+  transition: transform 0.2s ease;
+}
+
+/* HPバー */
+.hp-bar {
+  width: 100%;
+  max-width: 360px;
+  height: 16px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--color-border);
+}
+
+.hp-bar__fill {
+  height: 100%;
+  border-radius: 8px;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hp-bar__label {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.7rem;
+  color: var(--color-text);
+  font-weight: bold;
+}
+
+/* バトルログ */
+.battle-scene__log {
+  background: rgba(18,18,42,0.7);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-height: 100px;
+  max-height: 140px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.battle-scene__log-entry {
+  font-size: 0.85rem;
+  color: var(--color-text-sub);
+  line-height: 1.6;
+  animation: slideInLeft 0.25s ease both;
+}
+
+.battle-scene__log-entry:last-child {
+  color: var(--color-text);
+}
+
+/* アクションボタン */
+.battle-scene__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 8px 0 16px;
+}
+
+.battle-scene__action-btn {
+  min-width: 140px;
+  padding: 12px 24px;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  position: relative;
+}
+
+.battle-scene__action-btn--skill {
+  border-color: var(--color-wisdom);
+  color: var(--color-wisdom);
+}
+
+.battle-scene__action-btn--skill:hover:not(:disabled) {
+  box-shadow: 0 0 16px rgba(255,230,109,0.4);
+}
+
+.battle-scene__skill-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 99px;
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  color: var(--color-text-sub);
+}

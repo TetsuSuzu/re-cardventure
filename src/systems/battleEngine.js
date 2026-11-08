@@ -1,0 +1,191 @@
+// バトルエンジン: ダメージ計算・バトル状態管理
+
+/** バトル状態の初期化 */
+export function initBattle(playerCard, cpuCard) {
+  const playerFirst = playerCard.spd >= cpuCard.spd
+  return {
+    playerCard:   { ...playerCard, currentHp: playerCard.hp },
+    cpuCard:      { ...cpuCard,    currentHp: cpuCard.hp    },
+    isPlayerTurn: playerFirst,
+    turn: 1,
+    log: [playerFirst ? 'あなたの先攻！' : `${cpuCard.name}の先攻！`],
+    skillUsed: { player: 0, cpu: 0 },
+    buffs: {
+      player: { atkMul: 1, defMul: 1, spdMul: 1, barrierTurns: 0, surgeTurns: 0, boostTurns: 0 },
+      cpu:    { atkMul: 1, defMul: 1, spdMul: 1, barrierTurns: 0, surgeTurns: 0, boostTurns: 0 },
+    },
+    status: 'ongoing', // 'ongoing' | 'playerWin' | 'cpuWin'
+  }
+}
+
+/** ダメージ計算 */
+function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
+  if (isSkill) {
+    switch (attacker.skill.effect) {
+      case 'power_strike':
+        return Math.max(1, Math.round(attacker.atk * attackerBuffs.atkMul * 1.5))
+      case 'heal':
+        return 0
+      default:
+        return Math.max(1, Math.round(attacker.atk * attackerBuffs.atkMul - (defender.def * defenderBuffs.defMul) / 2))
+    }
+  }
+  const atkVal = attacker.atk * attackerBuffs.atkMul
+  const defVal = defender.def * defenderBuffs.defMul
+  const barrier = defenderBuffs.barrierTurns > 0 ? 0.5 : 1
+  return Math.max(1, Math.round((atkVal - defVal / 2) * barrier))
+}
+
+/** バフのターン経過処理 */
+function tickBuffs(buffs) {
+  return {
+    ...buffs,
+    atkMul:       buffs.surgeTurns > 0 ? 1.2 : 1,
+    defMul:       buffs.surgeTurns > 0 ? 1.2 : 1,
+    spdMul:       buffs.boostTurns > 0 ? 1.5 : (buffs.surgeTurns > 0 ? 1.2 : 1),
+    barrierTurns: Math.max(0, buffs.barrierTurns - 1),
+    surgeTurns:   Math.max(0, buffs.surgeTurns   - 1),
+    boostTurns:   Math.max(0, buffs.boostTurns   - 1),
+  }
+}
+
+/** スキル発動時のバフ適用 */
+function applySkillBuff(buffs, skillEffect) {
+  switch (skillEffect) {
+    case 'speed_boost':    return { ...buffs, boostTurns: 2 }
+    case 'wisdom_barrier': return { ...buffs, barrierTurns: 1 }
+    case 'bond_surge':     return { ...buffs, surgeTurns: 1 }
+    default:               return buffs
+  }
+}
+
+/** プレイヤーアクションを適用してバトル状態を更新 */
+export function applyPlayerAction(battle, action) {
+  if (!battle || battle.status !== 'ongoing') return battle
+
+  const { playerCard, cpuCard, buffs, log, skillUsed } = battle
+  const isSkill = action === 'skill'
+  let newLog = [...log]
+  let newPlayerCard = { ...playerCard }
+  let newCpuCard    = { ...cpuCard }
+  let newBuffs      = { ...buffs, player: { ...buffs.player }, cpu: { ...buffs.cpu } }
+  let newSkillUsed  = { ...skillUsed }
+
+  // スキル使用制限チェック
+  if (isSkill && skillUsed.player >= 2) {
+    return { ...battle, log: [...log, 'スキルはもう使えない！'] }
+  }
+
+  if (isSkill) {
+    newSkillUsed.player += 1
+    const effect = playerCard.skill.effect
+
+    if (effect === 'heal') {
+      const healAmt = Math.round(playerCard.hp * 0.2)
+      newPlayerCard.currentHp = Math.min(playerCard.hp, playerCard.currentHp + healAmt)
+      newLog.push(`${playerCard.name}が【${playerCard.skill.name}】を使った！ HP+${healAmt}！`)
+    } else {
+      newBuffs.player = applySkillBuff(newBuffs.player, effect)
+      const dmg = calcDamage(playerCard, cpuCard, true, newBuffs.player, newBuffs.cpu)
+      newCpuCard.currentHp -= dmg
+      newLog.push(`${playerCard.name}が【${playerCard.skill.name}】を使った！ ${cpuCard.name}に${dmg}ダメージ！`)
+    }
+  } else {
+    const dmg = calcDamage(playerCard, cpuCard, false, newBuffs.player, newBuffs.cpu)
+    newCpuCard.currentHp -= dmg
+    newLog.push(`${playerCard.name}の攻撃！ ${cpuCard.name}に${dmg}ダメージ！`)
+  }
+
+  // バフのターン経過
+  newBuffs.player = tickBuffs(newBuffs.player)
+  newBuffs.cpu    = tickBuffs(newBuffs.cpu)
+
+  // 勝敗チェック
+  if (newCpuCard.currentHp <= 0) {
+    newCpuCard.currentHp = 0
+    newLog.push(`${cpuCard.name}を倒した！`)
+    return {
+      ...battle,
+      playerCard: newPlayerCard,
+      cpuCard: newCpuCard,
+      buffs: newBuffs,
+      skillUsed: newSkillUsed,
+      log: newLog,
+      status: 'playerWin',
+    }
+  }
+
+  // CPUターンへ
+  return cpuTurn({
+    ...battle,
+    playerCard: newPlayerCard,
+    cpuCard: newCpuCard,
+    buffs: newBuffs,
+    skillUsed: newSkillUsed,
+    log: newLog,
+    isPlayerTurn: false,
+    turn: battle.turn + 1,
+  })
+}
+
+/** CPUのアクションを決定・適用 */
+export function cpuTurn(battle) {
+  const { playerCard, cpuCard, buffs, log, skillUsed } = battle
+  let newLog = [...log]
+  let newPlayerCard = { ...playerCard }
+  let newCpuCard    = { ...cpuCard }
+  let newBuffs      = { ...buffs, player: { ...buffs.player }, cpu: { ...buffs.cpu } }
+  let newSkillUsed  = { ...skillUsed }
+
+  // CPUのスキル判断
+  const canUseSkill = skillUsed.cpu < 2
+  const hpRatio     = cpuCard.currentHp / cpuCard.hp
+  const useSkill    = canUseSkill && (hpRatio < 0.35 || Math.random() < 0.3)
+
+  if (useSkill) {
+    newSkillUsed.cpu += 1
+    const effect = cpuCard.skill.effect
+
+    if (effect === 'heal') {
+      const healAmt = Math.round(cpuCard.hp * 0.2)
+      newCpuCard.currentHp = Math.min(cpuCard.hp, cpuCard.currentHp + healAmt)
+      newLog.push(`${cpuCard.name}が【${cpuCard.skill.name}】を使った！ HP+${healAmt}！`)
+    } else {
+      newBuffs.cpu = applySkillBuff(newBuffs.cpu, effect)
+      const dmg = calcDamage(cpuCard, playerCard, true, newBuffs.cpu, newBuffs.player)
+      newPlayerCard.currentHp -= dmg
+      newLog.push(`${cpuCard.name}が【${cpuCard.skill.name}】を使った！ ${playerCard.name}に${dmg}ダメージ！`)
+    }
+  } else {
+    const dmg = calcDamage(cpuCard, playerCard, false, newBuffs.cpu, newBuffs.player)
+    newPlayerCard.currentHp -= dmg
+    newLog.push(`${cpuCard.name}の攻撃！ ${playerCard.name}に${dmg}ダメージ！`)
+  }
+
+  newBuffs.player = tickBuffs(newBuffs.player)
+  newBuffs.cpu    = tickBuffs(newBuffs.cpu)
+
+  if (newPlayerCard.currentHp <= 0) {
+    newPlayerCard.currentHp = 0
+    newLog.push(`${playerCard.name}は倒れた...`)
+    return {
+      ...battle,
+      playerCard: newPlayerCard,
+      cpuCard: newCpuCard,
+      buffs: newBuffs,
+      skillUsed: newSkillUsed,
+      log: newLog,
+      status: 'cpuWin',
+    }
+  }
+
+  return {
+    ...battle,
+    playerCard: newPlayerCard,
+    cpuCard: newCpuCard,
+    buffs: newBuffs,
+    skillUsed: newSkillUsed,
+    log: newLog,
+    isPlayerTurn: true,
+  }
+}

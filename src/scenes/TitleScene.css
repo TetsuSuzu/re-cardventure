@@ -1,0 +1,65 @@
+.title-scene {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.title-scene__canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.title-scene__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  text-align: center;
+  padding: 24px;
+  animation: fadeIn 1.2s ease both;
+}
+
+.title-scene__logo {
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.title-scene__logo-re {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  color: var(--color-primary);
+  display: block;
+}
+
+.title-scene__logo-main {
+  font-family: var(--font-title);
+  font-size: clamp(3rem, 10vw, 6rem);
+  font-weight: 700;
+  background: linear-gradient(135deg, #a08cff, #e8e8ff, #7c6aff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 30px rgba(124,106,255,0.6));
+  animation: glowPulse 3s ease-in-out infinite;
+}
+
+.title-scene__tagline {
+  font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+  color: var(--color-text-sub);
+  letter-spacing: 0.1em;
+  max-width: 500px;
+  line-height: 2;
+}
+
+.title-scene__start-btn {
+  font-size: 1.1rem;
+  padding: 14px 40px;
+  letter-spacing: 0.12em;
+  animation: fadeInUp 1.5s ease both;
+}
