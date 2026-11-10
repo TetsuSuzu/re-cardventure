@@ -1,0 +1,151 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Re:Cardventure API の自動停止・起動（平日 9:00 起動 / 毎日 20:00 停止、祝日は起動しない）
+
+# 停止: 毎日 20:00（JST）に ECS サービスの希望タスク数を 0 にする（Scheduler から直接 ECS を呼ぶ）
+# 起動: 毎日 9:00（JST）に Lambda を呼び、平日かつ祝日でなければ希望タスク数を 1 にする
+# ALB・CloudFront・Amplify は停止しない（停止中はフロントがメンテナンス画面を表示する）
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: re-cardventure
+  ServiceName:
+    Type: String
+    Default: re-cardventure-api
+
+Resources:
+  # Lambda（起動用）の実行ロール
+  StarterLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: re-cardventure-schedule-lambda
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ecs-update-service
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ecs:UpdateService
+                Resource: !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${ServiceName}"
+      Tags:
+        - { Key: app, Value: re-cardventure }
+
+  StarterFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: re-cardventure-schedule-start
+      Runtime: python3.12
+      Handler: index.handler
+      Role: !GetAtt StarterLambdaRole.Arn
+      Timeout: 30
+      MemorySize: 128
+      Environment:
+        Variables:
+          CLUSTER: !Ref ClusterName
+          SERVICE: !Ref ServiceName
+      Code:
+        ZipFile: |
+          import datetime, os, urllib.request
+          import boto3
+
+          ecs = boto3.client("ecs")
+          JST = datetime.timezone(datetime.timedelta(hours=9))
+          CSV_URL = "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv"
+
+          def holidays():
+              with urllib.request.urlopen(CSV_URL, timeout=10) as r:
+                  text = r.read().decode("cp932", errors="ignore")
+              days = set()
+              for line in text.splitlines()[1:]:
+                  try:
+                      days.add(datetime.datetime.strptime(line.split(",")[0].strip(), "%Y/%m/%d").date())
+                  except ValueError:
+                      pass
+              return days
+
+          def handler(event, context):
+              today = datetime.datetime.now(JST).date()
+              if today.weekday() >= 5:
+                  return {"skipped": "weekend", "date": str(today)}
+              try:
+                  if today in holidays():
+                      return {"skipped": "holiday", "date": str(today)}
+              except Exception as e:
+                  print("holiday lookup failed, starting anyway:", e)
+              ecs.update_service(cluster=os.environ["CLUSTER"], service=os.environ["SERVICE"], desiredCount=1)
+              return {"started": str(today)}
+      Tags:
+        - { Key: app, Value: re-cardventure }
+
+  # Scheduler から呼び出すための実行ロール
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: re-cardventure-schedule-scheduler
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: invoke-targets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ecs:UpdateService
+                Resource: !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/${ClusterName}/${ServiceName}"
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt StarterFunction.Arn
+      Tags:
+        - { Key: app, Value: re-cardventure }
+
+  # 毎日 20:00（JST）に停止
+  StopSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: re-cardventure-stop-2000
+      Description: 毎日 20:00 に API のタスクを停止（希望タスク数 0）
+      ScheduleExpression: cron(0 20 * * ? *)
+      ScheduleExpressionTimezone: Asia/Tokyo
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      State: ENABLED
+      Target:
+        Arn: arn:aws:scheduler:::aws-sdk:ecs:updateService
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: !Sub '{"Cluster":"${ClusterName}","Service":"${ServiceName}","DesiredCount":0}'
+        RetryPolicy:
+          MaximumRetryAttempts: 3
+
+  # 毎日 9:00（JST）に起動要求（Lambda が平日・非祝日のときだけ起動）
+  StartSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: re-cardventure-start-0900
+      Description: 毎日 9:00 に起動要求（Lambda で土日祝日を除外）
+      ScheduleExpression: cron(0 9 * * ? *)
+      ScheduleExpressionTimezone: Asia/Tokyo
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      State: ENABLED
+      Target:
+        Arn: !GetAtt StarterFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"action":"start"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 3
+
+Outputs:
+  StarterFunctionName:
+    Value: !Ref StarterFunction

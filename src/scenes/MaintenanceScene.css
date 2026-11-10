@@ -1,0 +1,51 @@
+.maintenance-scene {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #0b0a1f;
+  color: #e8e4ff;
+}
+
+.maintenance-scene__card {
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  padding: 32px 24px;
+  border: 1px solid rgba(200, 190, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.maintenance-scene__logo {
+  font-size: 1.6rem;
+  margin-bottom: 16px;
+}
+
+.maintenance-scene__logo-re {
+  color: #b9a7ff;
+  margin-right: 4px;
+}
+
+.maintenance-scene__title {
+  font-size: 1.25rem;
+  margin: 0 0 16px;
+}
+
+.maintenance-scene__text {
+  line-height: 1.8;
+  font-size: 0.95rem;
+  color: rgba(232, 228, 255, 0.85);
+  margin: 0 0 24px;
+}
+
+.maintenance-scene__retry {
+  min-width: 160px;
+}
+
+.maintenance-scene__retry:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -1,5 +1,7 @@
-import { createContext, useContext, useReducer } from 'react'
+import { createContext, useCallback, useContext, useEffect, useReducer, useState } from 'react'
 import { gameReducer, initialState } from './systems/gameState'
+import { apiUrl } from './systems/apiClient'
+import MaintenanceScene from './scenes/MaintenanceScene'
 import TitleScene     from './scenes/TitleScene'
 import EncounterScene from './scenes/EncounterScene'
 import AdventureScene from './scenes/AdventureScene'
@@ -19,8 +21,50 @@ const SCENES = {
   RESULT:      ResultScene,
 }
 
+const HEALTH_TIMEOUT_MS = 8000
+
+/** API の死活確認。停止中（夜間・休日のメンテナンス）は false */
+async function checkApiAvailable() {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
+  try {
+    const res = await fetch(apiUrl('/api/health'), { signal: controller.signal, cache: 'no-store' })
+    if (!res.ok) return false
+    const data = await res.json()
+    return data?.status === 'ok'
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState)
+  const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
+  // モックモードでは API 不要のため確認しない
+  const [apiStatus, setApiStatus] = useState(useMock ? 'up' : 'checking') // 'checking' | 'up' | 'down'
+
+  const recheck = useCallback(async () => {
+    setApiStatus('checking')
+    const ok = await checkApiAvailable()
+    setApiStatus(ok ? 'up' : 'down')
+  }, [])
+
+  useEffect(() => {
+    if (!useMock) recheck()
+  }, [useMock, recheck])
+
+  if (apiStatus !== 'up') {
+    return (
+      <div className="app">
+        {apiStatus === 'checking'
+          ? <div className="maintenance-loading">読み込み中…</div>
+          : <MaintenanceScene onRetry={recheck} checking={false} />}
+      </div>
+    )
+  }
+
   const SceneComponent = SCENES[state.scene] ?? TitleScene
 
   return (
