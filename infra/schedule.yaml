@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Re:Cardventure API の自動停止・起動（平日 9:00 起動 / 毎日 20:00 停止、祝日は起動しない）
+Description: Re:Cardventure API の自動停止・起動（平日 9:00 起動 / 毎日 21:00 停止、祝日は起動しない）
 
-# 停止: 毎日 20:00（JST）に ECS サービスの希望タスク数を 0 にする（Scheduler から直接 ECS を呼ぶ）
+# 停止: 毎日 21:00（JST）に ECS サービスの希望タスク数を 0 にする（Scheduler から直接 ECS を呼ぶ）
 # 起動: 毎日 9:00（JST）に Lambda を呼び、平日かつ祝日でなければ希望タスク数を 1 にする
 # ALB・CloudFront・Amplify は停止しない（停止中はフロントがメンテナンス画面を表示する）
 
@@ -110,13 +110,13 @@ Resources:
       Tags:
         - { Key: app, Value: re-cardventure }
 
-  # 毎日 20:00（JST）に停止
+  # 毎日 21:00（JST）に停止
   StopSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
-      Name: re-cardventure-stop-2000
-      Description: 毎日 20:00 に API のタスクを停止（希望タスク数 0）
-      ScheduleExpression: cron(0 20 * * ? *)
+      Name: re-cardventure-stop-2100
+      Description: 毎日 21:00 に API のタスクを停止（希望タスク数 0）
+      ScheduleExpression: cron(0 21 * * ? *)
       ScheduleExpressionTimezone: Asia/Tokyo
       FlexibleTimeWindow:
         Mode: "OFF"

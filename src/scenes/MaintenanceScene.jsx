@@ -14,7 +14,7 @@ export default function MaintenanceScene({ onRetry, checking }) {
 
         <p className="maintenance-scene__text">
           サーバーは現在停止しています。<br />
-          営業時間は平日 9:00〜20:00 です。<br />
+          営業時間は平日 9:00〜21:00 です。<br />
           時間をおいて、もう一度お越しください。
         </p>
 
