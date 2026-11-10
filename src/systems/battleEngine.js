@@ -3,7 +3,7 @@
 /** バトル状態の初期化 */
 export function initBattle(playerCard, cpuCard) {
   const playerFirst = playerCard.spd >= cpuCard.spd
-  return {
+  const battle = {
     playerCard:   { ...playerCard, currentHp: playerCard.hp },
     cpuCard:      { ...cpuCard,    currentHp: cpuCard.hp    },
     isPlayerTurn: playerFirst,
@@ -16,6 +16,7 @@ export function initBattle(playerCard, cpuCard) {
     },
     status: 'ongoing', // 'ongoing' | 'playerWin' | 'cpuWin'
   }
+  return playerFirst ? battle : cpuTurn(battle)
 }
 
 /** ダメージ計算 */
