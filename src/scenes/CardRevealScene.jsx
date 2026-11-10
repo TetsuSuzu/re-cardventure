@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useGame } from '../App'
 import { generateFromLog } from '../systems/cardGenerator'
 import { buildAdventureSummary } from '../systems/lifeformLogic'
+import { apiUrl } from '../systems/apiClient'
 import CardViewer from '../components/CardViewer'
 import './CardRevealScene.css'
 
@@ -25,7 +26,7 @@ export default function CardRevealScene() {
         if (!useMock) {
           // APIモード: テキストをBedrockで生成
           const summary = buildAdventureSummary(adventureLog)
-          const res = await fetch('/api/card/generate', {
+          const res = await fetch(apiUrl('/api/card/generate'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ lifeform, adventureSummary: summary }),
@@ -39,7 +40,7 @@ export default function CardRevealScene() {
           }
 
           // カード画像生成
-          const imgRes = await fetch('/api/image/card', {
+          const imgRes = await fetch(apiUrl('/api/image/card'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ lifeformAppearance: lifeform.appearance, element: lifeform.element, traits: lifeform.traits }),

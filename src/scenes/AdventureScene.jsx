@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useGame } from '../App'
 import { MOCK_SCENES } from '../systems/mockData'
 import { TOTAL_SCENES } from '../systems/gameState'
+import { apiUrl } from '../systems/apiClient'
 import StoryText    from '../components/StoryText'
 import ChoiceButtons from '../components/ChoiceButtons'
 import LifeformPanel from '../components/LifeformPanel'
@@ -38,7 +39,7 @@ export default function AdventureScene() {
             sceneId: s.sceneId,
             chosenText: s.chosenText,
           }))
-          const res = await fetch('/api/story/scene', {
+          const res = await fetch(apiUrl('/api/story/scene'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sceneIndex: currentSceneIndex, lifeform, previousChoices }),
@@ -68,7 +69,7 @@ export default function AdventureScene() {
     if (useMock) return // モック時はスキップ
     setIllLoading(true)
     try {
-      const res = await fetch('/api/image/illustration', {
+      const res = await fetch(apiUrl('/api/image/illustration'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

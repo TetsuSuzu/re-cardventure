@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useGame } from '../App'
 import { MOCK_LIFEFORMS } from '../systems/mockData'
+import { apiUrl } from '../systems/apiClient'
 import './EncounterScene.css'
 
 export default function EncounterScene() {
@@ -20,7 +21,7 @@ export default function EncounterScene() {
           await new Promise(r => setTimeout(r, 800)) // 演出用待機
           data = MOCK_LIFEFORMS[Math.floor(Math.random() * MOCK_LIFEFORMS.length)]
         } else {
-          const res = await fetch('/api/story/lifeform', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+          const res = await fetch(apiUrl('/api/story/lifeform'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
           data = await res.json()
         }
         if (!cancelled) {

@@ -83,8 +83,60 @@ PORT=3001
 本番環境では、フロントエンドとバックエンドを分けて AWS に配置します。
 
 1. ブラウザーは AWS Amplify Hosting から React の画面を取得します。
-2. 画面からの API リクエストは Application Load Balancer を経由して、ECS Fargate 上の Express API に届きます。
+2. 画面からの API リクエストは CloudFront（HTTPS）を経由し、Application Load Balancer を経由して、ECS Fargate 上の Express API に届きます。
 3. Express API が Amazon Bedrock を呼び出し、結果をブラウザーへ返します。
+
+### アーキテクチャ概要
+
+```mermaid
+flowchart LR
+    user["ブラウザー"]
+    gh["GitHub<br/>TetsuSuzu/re-cardventure"]
+
+    subgraph FE["フロントエンド配信"]
+        amp["AWS Amplify Hosting<br/>React / Vite の静的ファイル"]
+    end
+
+    subgraph API["API（ap-northeast-1）"]
+        cf["Amazon CloudFront<br/>HTTPS 終端・キャッシュなし"]
+        alb["Application Load Balancer<br/>HTTP 80（CloudFront からのみ許可）"]
+        subgraph ECS["ECS Fargate クラスター"]
+            task["Express API タスク<br/>ポート 3001 / 非 root"]
+        end
+        ecr[("Amazon ECR<br/>re-cardventure-api")]
+        logs[("CloudWatch Logs<br/>/ecs/re-cardventure-api")]
+    end
+
+    bedrock["Amazon Bedrock<br/>Claude Haiku 4.5（推論プロファイル jp.）"]
+
+    gh -- "push で自動ビルド" --> amp
+    user -- "1. 画面を取得" --> amp
+    user -- "2. API 呼び出し（HTTPS）" --> cf
+    cf -- "3. オリジン" --> alb
+    alb -- "4. /api/health で死活監視・転送" --> task
+    ecr -. "イメージ取得（実行ロール）" .-> task
+    task -- "ログ出力（実行ロール）" --> logs
+    task -- "InvokeModel（タスクロール）" --> bedrock
+```
+
+| 構成要素 | 役割 | 補足 |
+|----------|------|------|
+| GitHub | ソースの管理元 | `master` へ push すると Amplify が再ビルドして公開 |
+| AWS Amplify Hosting | React 画面の配信 | 本番用 `VITE_API_BASE_URL` に CloudFront の URL を設定 |
+| Amazon CloudFront | API の HTTPS 入口 | 独自ドメインなしで HTTPS を提供。キャッシュは無効、POST をそのまま転送 |
+| Application Load Balancer | 負荷分散とヘルスチェック | ターゲットグループのヘルスチェックは `/api/health` |
+| ECS Fargate | Express API の実行基盤 | サーバー管理不要。タスクは ALB からのポート 3001 のみ受け付け |
+| Amazon ECR | コンテナイメージの保管 | タグは上書き不可（IMMUTABLE）、push 時にスキャン |
+| CloudWatch Logs | アプリと実行ログの保管 | 保存期間 30 日 |
+| Amazon Bedrock | テキスト生成（Claude Haiku 4.5） | 認証はタスクロールで行い、アクセスキーは使わない |
+
+**リクエストの流れ**: ブラウザーが Amplify から画面を読み込み、API を CloudFront へ送ります。CloudFront は ALB を経由して Fargate のタスクへ届け、タスクは Bedrock を呼び出してブラウザーへ結果を返します。
+
+**IAM ロールは 2 つに分けています。** `re-cardventure-ecs-execution`（実行ロール）は ECR からの取得と CloudWatch Logs への出力だけに使います。`re-cardventure-ecs-task`（タスクロール）はアプリが呼び出す Bedrock の `InvokeModel` だけに許可します。
+
+**ネットワーク**: タスクは検証向けに公開サブネットに置き、パブリック IP を付与します。インバウンドは ALB の セキュリティグループからの 3001 番だけに制限するため、タスクへ直接アクセスすることはできません。本番運用では NAT Gateway とプライベートサブネットへの移行を検討してください（NAT Gateway は課金が発生します）。
+
+**画像生成**: Titan Image Generator v2 は東京・バージニア北部のどちらのリージョンでも利用できないことを確認しています。画像生成は失敗時にフォールバック（画像なし）となり、モデルの選定が決まるまで未対応です。
 
 - **フロントエンド:** Vite でビルドした静的ファイル（`dist`）を Amplify Hosting で配信します。
 - **バックエンド:** `server/` の Express API をコンテナ化し、ECS Fargate で実行します。Application Load Balancer を通じて HTTPS で API を公開します。
@@ -107,6 +159,7 @@ AWS アカウントを利用する前に、Bedrock の利用許可、利用可�
 
 - [基本設計書](./docs/基本設計書.md)
 - [詳細設計書](./docs/詳細設計書.md)
+- [AWS構築手順書](./docs/構築手順書.md)
 
 ---
 

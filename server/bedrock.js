@@ -10,7 +10,7 @@ export async function invokeText(prompt) {
     messages: [{ role: 'user', content: prompt }],
   })
   const command = new InvokeModelCommand({
-    modelId: process.env.BEDROCK_TEXT_MODEL ?? 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+    modelId: process.env.BEDROCK_TEXT_MODEL ?? 'jp.anthropic.claude-haiku-4-5-20251001-v1:0',
     body,
     contentType: 'application/json',
     accept: 'application/json',
