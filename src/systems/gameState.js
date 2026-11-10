@@ -1,5 +1,5 @@
 import { applyChoice, determineElement } from './lifeformLogic.js'
-import { initBattle, applyPlayerAction, cpuTurn } from './battleEngine.js'
+import { initBattle, applyPlayerAction } from './battleEngine.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 
 export const TOTAL_SCENES = 4
@@ -88,9 +88,7 @@ export function gameReducer(state, action) {
 
     case 'INIT_BATTLE': {
       const cpuCard = MOCK_CPU_CARDS[Math.floor(Math.random() * MOCK_CPU_CARDS.length)]
-      let battle = initBattle(state.card, cpuCard)
-      // CPU が先攻の場合は、CPU の行動を先に実行しないとプレイヤーの番が来ず、操作できなくなる
-      if (!battle.isPlayerTurn) battle = cpuTurn(battle)
+      const battle = initBattle(state.card, cpuCard)
       return { ...state, battle, scene: 'BATTLE' }
     }
 
