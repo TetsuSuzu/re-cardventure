@@ -27,6 +27,7 @@ export default function AdventureScene() {
     const loadScene = async () => {
       setLoading(true)
       setTextDone(false)
+      setChoosing(false) // 前のシーンで選択済みのままだと、次のシーンの選択肢が押せなくなる
       setIllustration(null)
 
       try {
