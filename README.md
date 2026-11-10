@@ -78,6 +78,31 @@ PORT=3001
 
 ---
 
+## AWSへのデプロイ構成
+
+本番環境では、フロントエンドとバックエンドを分けて AWS に配置します。
+
+1. ブラウザーは AWS Amplify Hosting から React の画面を取得します。
+2. 画面からの API リクエストは Application Load Balancer を経由して、ECS Fargate 上の Express API に届きます。
+3. Express API が Amazon Bedrock を呼び出し、結果をブラウザーへ返します。
+
+- **フロントエンド:** Vite でビルドした静的ファイル（`dist`）を Amplify Hosting で配信します。
+- **バックエンド:** `server/` の Express API をコンテナ化し、ECS Fargate で実行します。Application Load Balancer を通じて HTTPS で API を公開します。
+- **生成AI:** Express API から Amazon Bedrock を呼び出します。AWS 上では ECS タスクに IAM ロールを割り当て、Bedrock の呼び出し権限を付与します。
+
+ブラウザーから呼び出す API の URL は、本番用の環境変数として設定します。`vite.config.js` の `/api` proxy はローカル開発用であり、本番環境では使用されません。現在の画面コードは API を相対パスで呼び出しているため、本番公開前に API の接続先設定と Express の CORS 許可オリジンを本番 URL に合わせる必要があります。
+
+### 認証情報の取り扱い
+
+- Bedrock 用の AWS 認証は、長期のアクセスキーをアプリに埋め込まず、ECS タスクの IAM ロールを使用します。
+- Bedrock 以外のサービスが発行する API キーを利用する場合は、Express API からのみ使用し、AWS Secrets Manager などで管理します。
+- API キーや AWS 認証情報を React のコード、ブラウザーへ配信される環境変数（`VITE_` で始まる変数）、Git リポジトリに含めないでください。
+- 本番公開前に、API の認証、呼び出し回数・利用量の制限、Bedrock の予算管理も検討してください。
+
+AWS アカウントを利用する前に、Bedrock の利用許可、利用可能なモデルとリージョン、IAM ロールの設定可否、予算上限を AWS 管理者に確認してください。
+
+---
+
 ## ドキュメント
 
 - [基本設計書](./docs/基本設計書.md)
