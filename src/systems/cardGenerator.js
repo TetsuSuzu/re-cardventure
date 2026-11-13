@@ -1,19 +1,23 @@
 import { determineElement } from './lifeformLogic.js'
 
+const RARITY_SSR = 336
+const RARITY_SR  = 309
+
 /** 冒険ログからカードパラメータを生成 */
 export function generateFromLog(adventureLog, lifeform) {
   const { stats } = lifeform
   const element = determineElement(lifeform)
 
-  // バトルパラメータ計算
-  const hp  = Math.round(50 + stats.bond  * 1.2)
-  const atk = Math.round(10 + stats.power * 0.8)
-  const def = Math.round(5  + stats.wisdom * 0.5)
-  const spd = Math.round(10 + stats.speed  * 0.7)
+  // バトルパラメータ計算 (同じ冒険でも ±8% の個体差が出る)
+  const jitter = () => 0.92 + Math.random() * 0.16
+  const hp  = Math.round((70 + stats.bond   * 1.4) * jitter())
+  const atk = Math.round((10 + stats.power  * 0.8) * jitter())
+  const def = Math.round((5  + stats.wisdom * 0.5) * jitter())
+  const spd = Math.round((10 + stats.speed  * 0.7) * jitter())
 
   // レアリティ判定
   const statSum = hp + atk + def + spd
-  const rarity  = statSum > 290 ? 'SSR' : statSum > 240 ? 'SR' : 'R'
+  const rarity  = statSum > RARITY_SSR ? 'SSR' : statSum > RARITY_SR ? 'SR' : 'R'
 
   // 最も高いパラメータでスキルを決定
   const dominantStat = Object.entries(stats).sort(([, a], [, b]) => b - a)[0][0]

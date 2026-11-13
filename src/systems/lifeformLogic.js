@@ -1,12 +1,12 @@
 // AI生命体のパラメータ計算ロジック
 
 export const CHOICE_EFFECTS = {
-  brave:    { power: +8,  speed: +3,  wisdom: -2,  bond: +2,  trait: '勇敢'   },
-  wise:     { power: -2,  speed: -2,  wisdom: +10, bond: +3,  trait: '知恵者' },
-  swift:    { power: +2,  speed: +10, wisdom: -2,  bond: -2,  trait: '俊敏'   },
-  bond:     { power: -2,  speed: +2,  wisdom: +3,  bond: +10, trait: '絆持ち' },
-  cautious: { power: -3,  speed: -3,  wisdom: +5,  bond: +5,  trait: '慎重'   },
-  wild:     { power: +10, speed: +5,  wisdom: -5,  bond: -3,  trait: '野生'   },
+  brave:    { power: +14, speed: +5,  wisdom: -4,  bond: +3,  trait: '勇敢'   },
+  wise:     { power: -4,  speed: -4,  wisdom: +16, bond: +5,  trait: '知恵者' },
+  swift:    { power: +3,  speed: +16, wisdom: -4,  bond: -3,  trait: '俊敏'   },
+  bond:     { power: -4,  speed: +3,  wisdom: +5,  bond: +16, trait: '絆持ち' },
+  cautious: { power: -5,  speed: -5,  wisdom: +8,  bond: +8,  trait: '慎重'   },
+  wild:     { power: +16, speed: +8,  wisdom: -8,  bond: -5,  trait: '野生'   },
 }
 
 /** 選択肢を適用してlifeformを更新 */
