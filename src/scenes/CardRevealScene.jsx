@@ -81,23 +81,27 @@ export default function CardRevealScene() {
               冒険が終わった——<br />あなたの選択が、1枚のカードになった。
             </p>
 
-            <div className="card-reveal-scene__card-wrap">
-              <CardViewer card={card} animated size="lg" />
-            </div>
+            <div className="card-reveal-scene__main">
+              <div className="card-reveal-scene__card-wrap">
+                <CardViewer card={card} animated size="md" />
+              </div>
 
-            <div className="card-reveal-scene__details">
-              <h2>{card.name}</h2>
-              <p>属性: {card.element ?? '未定'} ／ レアリティ: {card.rarity}</p>
-              <p>HP {card.hp} ／ ATK {card.atk} ／ DEF {card.def} ／ SPD {card.spd}</p>
-              {card.flavorText && <p style={{ fontStyle: 'italic', marginTop: 4 }}>{card.flavorText}</p>}
-            </div>
+              <div className="card-reveal-scene__side">
+                <div className="card-reveal-scene__details">
+                  <h2>{card.name}</h2>
+                  <p>属性: {card.element ?? '未定'} ／ レアリティ: {card.rarity}</p>
+                  <p>HP {card.hp} ／ ATK {card.atk} ／ DEF {card.def} ／ SPD {card.spd}</p>
+                  {card.flavorText && <p style={{ fontStyle: 'italic', marginTop: 4 }}>{card.flavorText}</p>}
+                </div>
 
-            <button
-              className="btn btn--primary card-reveal-scene__battle-btn"
-              onClick={() => dispatch({ type: 'INIT_BATTLE' })}
-            >
-              ⚔️ このカードでバトルする
-            </button>
+                <button
+                  className="btn btn--primary card-reveal-scene__battle-btn"
+                  onClick={() => dispatch({ type: 'INIT_BATTLE' })}
+                >
+                  ⚔️ このカードでバトルする
+                </button>
+              </div>
+            </div>
           </>
         ) : null}
       </div>

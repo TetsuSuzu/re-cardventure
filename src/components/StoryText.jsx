@@ -28,17 +28,26 @@ export default function StoryText({ text, speed = 28, onComplete }) {
     return () => clearInterval(timerRef.current)
   }, [text, speed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // クリックでスキップ
-  const handleSkip = () => {
-    if (done) return
+  // 画面のどこをクリックしてもスキップできるようにする (文字の上に限定しない)
+  const doneRef = useRef(false)
+  const skipRef = useRef(() => {})
+  doneRef.current = done
+  skipRef.current = () => {
+    if (doneRef.current) return
     clearInterval(timerRef.current)
     setDisplayed(text)
     setDone(true)
     onComplete?.()
   }
 
+  useEffect(() => {
+    const onClick = () => skipRef.current()
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
   return (
-    <div className="story-text" onClick={handleSkip}>
+    <div className="story-text">
       <p className="story-text__body">
         {displayed}
         {!done && <span className="story-text__cursor">|</span>}
