@@ -84,7 +84,7 @@ export const MOCK_CPU_CARDS = [
     element: '土',
     rarity: 'R',
     hp: 150,
-    atk: 48,
+    atk: 58,
     def: 70,
     spd: 20,
     skill: {
@@ -101,7 +101,7 @@ export const MOCK_CPU_CARDS = [
     element: '風',
     rarity: 'SR',
     hp: 110,
-    atk: 62,
+    atk: 66,
     def: 30,
     spd: 95,
     skill: {
@@ -118,13 +118,13 @@ export const MOCK_CPU_CARDS = [
     element: '炎',
     rarity: 'SR',
     hp: 130,
-    atk: 52,
+    atk: 58,
     def: 40,
     spd: 65,
     skill: {
       name: '業火の奔流',
       effect: 'power_strike',
-      description: '防御を無視した強烈な一撃を放つ。',
+      description: '防御を半分貫く強烈な一撃を放つ。',
     },
     flavorText: '「燃え尽きるまで、前へ。」',
     imageUrl: null,

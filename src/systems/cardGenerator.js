@@ -22,7 +22,7 @@ export function generateFromLog(adventureLog, lifeform) {
   // 最も高いパラメータでスキルを決定
   const dominantStat = Object.entries(stats).sort(([, a], [, b]) => b - a)[0][0]
   const skillMap = {
-    power:  { name: '烈火の一撃', effect: 'power_strike',   description: '防御を無視した強烈な一撃を放つ。' },
+    power:  { name: '烈火の一撃', effect: 'power_strike',   description: '防御を半分貫く強烈な一撃を放つ。' },
     speed:  { name: '疾風の加速', effect: 'speed_boost',    description: '素早さが2ターン大幅にアップする。' },
     wisdom: { name: '賢者の盾',   effect: 'wisdom_barrier', description: '被ダメージを1ターン半減する。' },
     bond:   { name: '絆の鼓動',   effect: 'bond_surge',     description: '全パラメータが1ターン上昇する。' },

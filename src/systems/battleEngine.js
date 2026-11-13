@@ -31,8 +31,8 @@ function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
   if (isSkill) {
     switch (attacker.skill.effect) {
       case 'power_strike':
-        // 防御を無視した強烈な一撃
-        return Math.max(1, Math.round(atkVal * 1.5))
+        // 防御を半分貫通する強力な一撃 (通常攻撃の約1.5〜1.7倍)
+        return Math.max(1, Math.round(atkVal * 1.3 * mitigation(defVal / 2)))
       case 'heal':
         return 0
       default:
