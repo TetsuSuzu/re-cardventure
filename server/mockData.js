@@ -127,7 +127,7 @@ export const MOCK_CPU_CARDS = [
     skill: {
       name: '業火の奔流',
       effect: 'power_strike',
-      description: '防御を無視した強烈な一撃を放つ。',
+      description: '防御を半分貫く強烈な一撃を放つ。',
     },
     flavorText: '「燃え尽きるまで、前へ。」',
     imageUrl: null,

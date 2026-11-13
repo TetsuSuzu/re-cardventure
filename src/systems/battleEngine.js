@@ -19,22 +19,28 @@ export function initBattle(playerCard, cpuCard) {
   return playerFirst ? battle : cpuTurn(battle)
 }
 
+/** 防御による軽減率: def が大きいほど頭打ちで効く (def=100 で半減) */
+function mitigation(def) {
+  return 100 / (100 + def)
+}
+
 /** ダメージ計算 */
 function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
+  const atkVal = attacker.atk * attackerBuffs.atkMul
+  const defVal = defender.def * defenderBuffs.defMul
   if (isSkill) {
     switch (attacker.skill.effect) {
       case 'power_strike':
-        return Math.max(1, Math.round(attacker.atk * attackerBuffs.atkMul * 1.5))
+        // 防御を半分貫通する強力な一撃 (通常攻撃の約1.5〜1.7倍)
+        return Math.max(1, Math.round(atkVal * 1.3 * mitigation(defVal / 2)))
       case 'heal':
         return 0
       default:
-        return Math.max(1, Math.round(attacker.atk * attackerBuffs.atkMul - (defender.def * defenderBuffs.defMul) / 2))
+        return Math.max(1, Math.round(atkVal * mitigation(defVal)))
     }
   }
-  const atkVal = attacker.atk * attackerBuffs.atkMul
-  const defVal = defender.def * defenderBuffs.defMul
   const barrier = defenderBuffs.barrierTurns > 0 ? 0.5 : 1
-  return Math.max(1, Math.round((atkVal - defVal / 2) * barrier))
+  return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier))
 }
 
 /** バフのターン経過処理 */

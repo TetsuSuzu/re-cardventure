@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 16px;
   background: radial-gradient(ellipse at center, #1a0a30 0%, var(--color-bg) 70%);
 }
 
@@ -11,8 +11,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 32px;
-  max-width: 600px;
+  gap: 16px;
+  max-width: 760px;
   width: 100%;
 }
 
@@ -35,6 +35,36 @@
   animation: fadeIn 0.8s ease;
 }
 
+/* 1画面に収めるため、広い画面ではカードと詳細を横並びにする */
+.card-reveal-scene__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.card-reveal-scene__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .card-reveal-scene__main {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 32px;
+  }
+  .card-reveal-scene__side {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 .card-reveal-scene__card-wrap {
   display: flex;
   justify-content: center;
@@ -45,7 +75,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  padding: 20px 24px;
+  padding: 16px 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -70,5 +100,7 @@
   font-size: 1.05rem;
   padding: 14px 44px;
   letter-spacing: 0.1em;
+  position: sticky;
+  bottom: 12px;
   animation: fadeInUp 0.6s ease 2.2s both;
 }
