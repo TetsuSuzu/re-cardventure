@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useGame } from '../App'
 import './TitleScene.css'
 
-export default function TitleScene() {
+export default function TitleScene({ justLoggedIn = false }) {
   const { dispatch } = useGame()
   const canvasRef = useRef(null)
 
@@ -53,8 +53,8 @@ export default function TitleScene() {
 
       <div className="title-scene__content">
         <div className="title-scene__logo">
-          <span className="title-scene__logo-re">Re:</span>
-          <span className="title-scene__logo-main">Cardventure</span>
+          <span className={`title-scene__logo-re ${justLoggedIn ? 'title-scene__logo-re--zoom' : ''}`}>Re:</span>
+          <span className={`title-scene__logo-main ${justLoggedIn ? 'title-scene__logo-main--zoom' : ''}`}>Cardventure</span>
         </div>
 
         <p className="title-scene__tagline">

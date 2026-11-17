@@ -23,6 +23,7 @@
   text-align: center;
   padding: 24px;
   animation: fadeIn 1.2s ease both;
+  perspective: 1200px;
 }
 
 .title-scene__logo {
@@ -71,4 +72,38 @@
   padding: 14px 40px;
   letter-spacing: 0.12em;
   animation: fadeInUp 1.5s ease both;
+}
+
+/* ===== ログイン直後のズームインアニメーション ===== */
+@keyframes zoomInDepth {
+  0% {
+    opacity: 0;
+    transform: scale(0.08) translateZ(-600px);
+    filter: blur(12px) brightness(3);
+  }
+  40% {
+    opacity: 0.6;
+    filter: blur(4px) brightness(1.8);
+  }
+  70% {
+    transform: scale(1.06) translateZ(0);
+    filter: blur(0px) brightness(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateZ(0);
+    filter: blur(0px) brightness(1);
+  }
+}
+
+.title-scene__logo-re--zoom {
+  animation: zoomInDepth 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+  display: inline-block;
+  transform-style: preserve-3d;
+}
+
+.title-scene__logo-main--zoom {
+  animation: zoomInDepth 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+  display: inline-block;
+  transform-style: preserve-3d;
 }

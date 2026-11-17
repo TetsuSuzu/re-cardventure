@@ -45,6 +45,7 @@ export default function App() {
   const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
   const [apiStatus, setApiStatus] = useState(useMock ? 'up' : 'checking') // 'checking' | 'up' | 'down'
   const [loggedIn, setLoggedIn]   = useState(isAuthenticated())
+  const [justLoggedIn, setJustLoggedIn] = useState(false)
 
   const recheck = useCallback(async () => {
     setApiStatus('checking')
@@ -69,7 +70,7 @@ export default function App() {
   if (!loggedIn) {
     return (
       <div className="app">
-        <LoginScene onLogin={() => setLoggedIn(true)} />
+        <LoginScene onLogin={() => { setLoggedIn(true); setJustLoggedIn(true) }} />
       </div>
     )
   }
@@ -79,7 +80,7 @@ export default function App() {
   return (
     <GameContext.Provider value={{ state, dispatch }}>
       <div className="app">
-        <SceneComponent />
+        <SceneComponent justLoggedIn={justLoggedIn} />
         {state.error && (
           <div className="error-toast">
             ⚠️ {state.error}
