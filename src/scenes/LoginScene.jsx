@@ -1,0 +1,75 @@
+import { useState, useEffect, useRef } from 'react'
+import './LoginScene.css'
+
+const STORAGE_KEY = 'rcv_auth'
+const CORRECT_PASSWORD = import.meta.env.VITE_LOGIN_PASSWORD ?? ''
+
+/** ログイン済みかどうかを確認する */
+export function isAuthenticated() {
+  return sessionStorage.getItem(STORAGE_KEY) === 'ok'
+}
+
+/** ログアウト（必要に応じて呼び出す） */
+export function logout() {
+  sessionStorage.removeItem(STORAGE_KEY)
+}
+
+export default function LoginScene({ onLogin }) {
+  const [password, setPassword] = useState('')
+  const [error, setError]       = useState('')
+  const [shaking, setShaking]   = useState(false)
+  const inputRef = useRef(null)
+
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!CORRECT_PASSWORD) {
+      // 環境変数未設定の場合はそのまま通過（開発時の利便性のため）
+      sessionStorage.setItem(STORAGE_KEY, 'ok')
+      onLogin()
+      return
+    }
+    if (password === CORRECT_PASSWORD) {
+      sessionStorage.setItem(STORAGE_KEY, 'ok')
+      onLogin()
+    } else {
+      setError('パスワードが違います')
+      setShaking(true)
+      setPassword('')
+      setTimeout(() => setShaking(false), 500)
+      inputRef.current?.focus()
+    }
+  }
+
+  return (
+    <div className="login-scene">
+      <div className={`login-scene__box ${shaking ? 'login-scene__box--shake' : ''}`}>
+        <div className="login-scene__logo">
+          <span className="login-scene__logo-re">Re:</span>
+          <span className="login-scene__logo-main">Cardventure</span>
+        </div>
+
+        <p className="login-scene__lead">冒険に参加するにはパスワードを入力してください</p>
+
+        <form className="login-scene__form" onSubmit={handleSubmit}>
+          <input
+            ref={inputRef}
+            type="password"
+            className="login-scene__input"
+            placeholder="パスワード"
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); setError('') }}
+            autoComplete="current-password"
+          />
+          {error && <p className="login-scene__error">{error}</p>}
+          <button type="submit" className="btn btn--primary login-scene__btn">
+            ✦ 入場する
+          </button>
+        </form>
+      </div>
+    </div>
+  )
+}

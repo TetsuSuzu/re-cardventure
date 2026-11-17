@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useReducer, useState
 import { gameReducer, initialState } from './systems/gameState'
 import { apiUrl } from './systems/apiClient'
 import MaintenanceScene from './scenes/MaintenanceScene'
+import LoginScene, { isAuthenticated } from './scenes/LoginScene'
 import TitleScene     from './scenes/TitleScene'
 import EncounterScene from './scenes/EncounterScene'
 import AdventureScene from './scenes/AdventureScene'
@@ -42,8 +43,8 @@ async function checkApiAvailable() {
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState)
   const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
-  // モックモードでは API 不要のため確認しない
   const [apiStatus, setApiStatus] = useState(useMock ? 'up' : 'checking') // 'checking' | 'up' | 'down'
+  const [loggedIn, setLoggedIn]   = useState(isAuthenticated())
 
   const recheck = useCallback(async () => {
     setApiStatus('checking')
@@ -61,6 +62,14 @@ export default function App() {
         {apiStatus === 'checking'
           ? <div className="maintenance-loading">読み込み中…</div>
           : <MaintenanceScene onRetry={recheck} checking={false} />}
+      </div>
+    )
+  }
+
+  if (!loggedIn) {
+    return (
+      <div className="app">
+        <LoginScene onLogin={() => setLoggedIn(true)} />
       </div>
     )
   }
