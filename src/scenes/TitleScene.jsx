@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../App'
+import { clearSave, loadGame } from '../systems/saveData'
 import './TitleScene.css'
 
 export default function TitleScene({ justLoggedIn = false }) {
   const { dispatch } = useGame()
   const canvasRef = useRef(null)
+  const [save] = useState(() => loadGame()) // セーブデータがあれば「続きから」を出す
 
   // 星背景アニメーション
   useEffect(() => {
@@ -61,11 +63,27 @@ export default function TitleScene({ justLoggedIn = false }) {
           あなたの冒険が、世界に1枚だけのカードをつくる
         </p>
 
+        {save && (
+          <button
+            className="btn btn--primary title-scene__start-btn"
+            onClick={() => dispatch({ type: 'LOAD_GAME', payload: save })}
+          >
+            ▶ 続きから
+            <span className="title-scene__save-info">
+              {save.card.name}({save.card.rarity}) ・ 第{save.chaptersCleared}章クリア済み
+            </span>
+          </button>
+        )}
+
         <button
-          className="btn btn--primary title-scene__start-btn"
-          onClick={() => dispatch({ type: 'SET_SCENE', payload: 'ENCOUNTER' })}
+          className={`btn title-scene__start-btn ${save ? 'title-scene__new-btn' : 'btn--primary'}`}
+          onClick={() => {
+            if (save && !window.confirm('保存されている冒険を消して、はじめからにします。よろしいですか？')) return
+            clearSave()
+            dispatch({ type: 'SET_SCENE', payload: 'ENCOUNTER' })
+          }}
         >
-          ✦ 冒険を始める
+          ✦ {save ? 'はじめから' : '冒険を始める'}
         </button>
       </div>
     </div>

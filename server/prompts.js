@@ -12,13 +12,14 @@ export function buildLifeformPrompt() {
 }`
 }
 
-export function buildScenePrompt({ sceneIndex, lifeform, previousChoices }) {
+export function buildScenePrompt({ sceneIndex, lifeform, previousChoices, chapter, destination }) {
   const prevText = previousChoices?.length
     ? previousChoices.map(p => `シーン${p.sceneId + 1}: 「${p.chosenText}」を選択`).join('、')
     : 'なし'
 
   return `あなたはテキストアドベンチャーゲームのストーリーテラーです。
 以下の条件でシーン${sceneIndex + 1}を生成してください。
+${chapter ? `これは冒険の第${chapter}章です。` : ''}${destination ? `舞台は「${destination}」です。情景描写に反映してください。` : ''}
 
 【AI生命体】
 - 名前: ${lifeform.name}

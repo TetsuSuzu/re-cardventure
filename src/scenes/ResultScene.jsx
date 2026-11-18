@@ -4,7 +4,7 @@ import './ResultScene.css'
 
 export default function ResultScene() {
   const { state, dispatch } = useGame()
-  const { battle, card } = state
+  const { battle } = state
 
   if (!battle) return null
 
@@ -27,12 +27,12 @@ export default function ResultScene() {
         <p className="result-scene__sub">
           {isWin
             ? `${playerCard.name}は${cpuCard.name}を下した。`
-            : `${playerCard.name}は${cpuCard.name}に敗れた。`}
+            : `${playerCard.name}は${cpuCard.name}に敗れた。——それでも、冒険は続く。`}
         </p>
 
         {/* カード表示 */}
         <div className="result-scene__card-wrap">
-          <CardViewer card={card} size="md" />
+          <CardViewer card={playerCard} size="md" />
         </div>
 
         {/* 統計 */}
@@ -55,9 +55,9 @@ export default function ResultScene() {
         <div className="result-scene__actions">
           <button
             className="btn btn--primary"
-            onClick={() => dispatch({ type: 'RESET_GAME' })}
+            onClick={() => dispatch({ type: 'SET_SCENE', payload: 'ADVENTURE' })}
           >
-            ✦ もう一度冒険する
+            ✦ 冒険を続ける
           </button>
         </div>
       </div>

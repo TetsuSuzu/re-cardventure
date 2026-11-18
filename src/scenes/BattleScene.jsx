@@ -76,10 +76,10 @@ export default function BattleScene() {
 
         {/* プレイヤー側 */}
         <div className="battle-scene__side battle-scene__side--player">
-          <HpBar current={playerCard.currentHp} max={playerCard.hp} color="var(--color-bond)" />
           <div className="battle-scene__card-wrap">
             <CardViewer card={playerCard} size="sm" />
           </div>
+          <HpBar current={playerCard.currentHp} max={playerCard.hp} color="var(--color-bond)" />
         </div>
 
         {/* アクションボタン */}

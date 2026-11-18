@@ -1,0 +1,147 @@
+.evolution-scene {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(ellipse at center, #1a0a30 0%, var(--color-bg) 70%);
+}
+
+.evolution-scene__inner {
+  max-width: 900px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: fadeIn 0.6s ease;
+}
+
+.evolution-scene__kicker {
+  font-size: 1rem;
+  letter-spacing: 0.3em;
+  color: var(--color-glow);
+}
+
+.evolution-scene__title {
+  font-family: var(--font-base);
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: var(--color-text);
+  letter-spacing: 0.1em;
+}
+
+.evolution-scene__cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 330px;
+}
+
+.evolution-scene__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.evolution-scene__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+/* 広い画面ではカードと説明を横並びにして1画面に収める */
+@media (min-width: 820px) {
+  .evolution-scene__main {
+    flex-direction: row;
+    justify-content: center;
+    gap: 28px;
+  }
+  .evolution-scene__side {
+    flex: 1;
+    max-width: 380px;
+  }
+  .evolution-scene__summary { flex-direction: column; max-width: none; }
+  .evolution-scene__summary > div { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 8px 14px; }
+}
+
+.evolution-scene__before {
+  transition: opacity 0.8s ease, filter 0.8s ease;
+}
+.evolution-scene__before--faded {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+.evolution-scene__arrow {
+  font-size: 1.8rem;
+  color: var(--color-primary);
+  animation: glowPulse 1.2s ease-in-out infinite;
+}
+
+.evolution-scene__after-placeholder {
+  width: 250px;
+  height: 330px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4rem;
+  color: var(--color-glow);
+  border: 2px dashed var(--color-border);
+  border-radius: 16px;
+  animation: glowPulse 1s ease-in-out infinite;
+}
+
+.evolution-scene__message {
+  min-height: 1.8em;
+  font-size: 1.15rem;
+  color: var(--color-text);
+  letter-spacing: 0.06em;
+}
+
+.evolution-scene__summary {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+}
+.evolution-scene__summary > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.evolution-scene__summary span {
+  font-size: 0.8rem;
+  color: var(--color-text-sub);
+}
+.evolution-scene__summary strong {
+  font-size: 1.3rem;
+  color: var(--color-glow);
+}
+
+.evolution-scene__btn {
+  font-size: 1.1rem;
+  padding: 14px 44px;
+  letter-spacing: 0.1em;
+}
+.evolution-scene__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 狭い画面: 進化前を小さく */
+@media (max-width: 600px) {
+  .evolution-scene__cards { gap: 8px; }
+  .evolution-scene__before .card--sm { width: 110px; }
+  .evolution-scene__after-placeholder { width: 200px; height: 280px; }
+}

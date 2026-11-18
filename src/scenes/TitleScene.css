@@ -107,3 +107,21 @@
   display: inline-block;
   transform-style: preserve-3d;
 }
+
+.title-scene__start-btn {
+  flex-wrap: wrap;
+}
+
+.title-scene__save-info {
+  display: block;
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+
+.title-scene__new-btn {
+  font-size: 1rem;
+  padding: 10px 32px;
+}
