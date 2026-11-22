@@ -52,7 +52,7 @@ export default function EvolutionScene() {
         <div className="evolution-scene__side">
         <p className="evolution-scene__message">
           {showAfter && (evolved
-            ? `${card.lifeform.name}が進化した！ ${before.rarity} → ${card.rarity}`
+            ? `${card.lifeform.name}が進化した！ ${before.stageName} → ${card.stageName}`
             : `${card.lifeform.name}は、さらに力をつけた！`)}
           {!showAfter && '…パートナーの体が光り始めた。'}
         </p>

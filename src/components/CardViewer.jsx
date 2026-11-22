@@ -45,7 +45,10 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
       <div className="card__inner">
         {/* 名前・レアリティ */}
         <div className="card__top">
-          <div className="card__name">{card.name}</div>
+          <div className="card__title">
+            <div className="card__name">{card.name}</div>
+            {card.stageName && <div className="card__stage">{card.stageName}</div>}
+          </div>
           <div className="card__rarity" title={`レアリティ ${card.rarity} (R < SR < SSR)`}>
             <span className="card__rarity-label">{card.rarity ?? 'R'}</span>
             <span className="card__rarity-stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
