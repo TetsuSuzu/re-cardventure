@@ -121,3 +121,58 @@
   font-size: 0.9rem;
   padding: 8px 20px;
 }
+
+/* 上: 手持ちの相棒 */
+.town-scene__party {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.town-scene__party-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.town-scene__member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.25);
+  min-width: 0;
+}
+.town-scene__member--active {
+  border-color: var(--color-bond);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.15);
+}
+.town-scene__member--empty {
+  justify-content: center;
+  min-height: 120px;
+  border-style: dashed;
+  opacity: 0.5;
+  font-size: 0.85rem;
+}
+.town-scene__member-name {
+  font-size: 0.85rem;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.town-scene__discard-btn {
+  font-size: 0.75rem;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.town-scene__recruit-btn {
+  font-size: 0.95rem;
+}
+.town-scene__recruit-btn:disabled { opacity: 0.4; cursor: not-allowed; }

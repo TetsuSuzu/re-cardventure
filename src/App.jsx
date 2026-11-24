@@ -11,6 +11,7 @@ import EvolutionScene from './scenes/EvolutionScene'
 import TownScene      from './scenes/TownScene'
 import BattleScene    from './scenes/BattleScene'
 import ResultScene    from './scenes/ResultScene'
+import PartySelectScene from './scenes/PartySelectScene'
 
 export const GameContext = createContext(null)
 export const useGame = () => useContext(GameContext)
@@ -19,6 +20,7 @@ const SCENES = {
   TITLE:       TitleScene,
   ENCOUNTER:   EncounterScene,
   ADVENTURE:   AdventureScene,
+  PARTY_SELECT: PartySelectScene,
   BATTLE:      BattleScene,
   RESULT:      ResultScene,
   EVOLUTION:   EvolutionScene,
