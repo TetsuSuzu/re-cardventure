@@ -5,7 +5,8 @@
 - ESM (`"type": "module"`)。
 - 状態管理は `useReducer` + `createContext`(`src/systems/gameState.js` の `gameReducer`、`App.jsx` の `GameContext` / `useGame`)。外部の状態管理ライブラリは使わない。
 - スタイルは通常の `.css` を side-effect import する。CSS Modules ではない(README/docs の記述は古い)。
-- テスト・リンター・フォーマッタの設定はない。
+- リンター・フォーマッタの設定はない。
+- テストは Vitest(`^3.2.7`)+ fast-check(`^4.11.0`)+ jsdom(`^31.0.1`)。`npm test`(`vitest run`)で実行する。設定は `vitest.config.js`。
 
 ## バックエンド(`server/`)
 - Node.js (Dockerfile は `node:22-alpine`) + Express 4。独自の `package.json` を持つ ESM。
@@ -24,7 +25,9 @@
   - `POST /api/image/illustration`
   - `POST /api/image/card`
 - 各ルートは Bedrock 失敗時に `_fallback: true` を付けて 200 でモックデータを返す(画像は `imageBase64: null`)。
-- プロンプトは `server/prompts.js`(日本語。画像プロンプトのみ英語)。AI の返答は `extractJson` で JSON を抽出する。
+- プロンプトは `server/prompts.js`(すべて英語。画像プロンプトも英語)。AI の返答は `extractJson` で JSON を抽出する。
+- プロンプトでは Bedrock のガードレールが反応しやすい暴力的な語を避ける。
+- AI には属性と選択肢タイプを内部識別子で返させ、`server/validators.js`(`sanitizeElement` / `sanitizeChoiceType` / `sanitizeTrait`)で許可リストに照らして補正する。
 - JSON ボディ上限 10mb。CORS は localhost:5173、127.0.0.1:5173、`FRONTEND_ORIGINS`(カンマ区切り)を許可。
 
 ## インフラ
@@ -39,12 +42,17 @@
 | 依存インストール | `npm install` | ルートと `server/` の両方 |
 | フロント開発サーバー | `npm run dev`(5173) | ルート |
 | ビルド | `npm run build` | ルート(出力は `dist/`) |
-| ビルド確認 | `npm run preview` | ルート |
+| ビルド確認 | 
+pm run preview | ルート |
+| テスト実行 | `npm test`(`vitest run`) | ルート |
 | API サーバー起動 | `npm run server` または `node index.js` | ルート / `server/` |
 | API の Docker ビルド | `docker build` | コンテキストは `server/` |
 
 - dev サーバーは `/api` を `http://localhost:3001` にプロキシする(`vite.config.js`)。
 - 開発サーバーやウォッチ系コマンドは常駐するので、エージェントは実行せずユーザーに任せる。
+- `npm test`(`vitest run`)は実行して終了するコマンドなので、エージェントも実行してよい。
+- テストは既定で `node` 環境。`localStorage` が必要なテストは、ファイル先頭に `// @vitest-environment jsdom` を書いて jsdom に切り替える。
+- テストは開発サーバー・API・Bedrock を使わない。`server/*.test.js` もルートの vitest で実行される(`server/` で別途実行する必要はない)。
 
 ## 環境変数
 
