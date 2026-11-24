@@ -51,7 +51,7 @@ export default function BattleScene() {
         <span className="battle-scene__logo">Re:Cardventure — BATTLE</span>
         <span className="battle-scene__turn">
           {status === 'ongoing'
-            ? (isPlayerTurn ? '⚔️ Your Turn' : '⏳ Opponent's Turn')
+            ? (isPlayerTurn ? '⚔️ Your Turn' : "⏳ Opponent's Turn")
             : (status === 'playerWin' ? '🎉 Victory!' : '💀 Defeat')}
         </span>
       </header>
