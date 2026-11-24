@@ -1,12 +1,18 @@
 // AI生命体のパラメータ計算ロジック
 
+/** 属性の内部識別子 */
+export const ELEMENT_IDS = ['fire', 'water', 'wind', 'earth', 'light', 'dark']
+
+/** trait の内部識別子 */
+export const TRAIT_IDS = ['brave', 'wise', 'swift', 'bond', 'cautious', 'wild']
+
 export const CHOICE_EFFECTS = {
-  brave:    { power: +14, speed: +5,  wisdom: -4,  bond: +3,  trait: '勇敢'   },
-  wise:     { power: -4,  speed: -4,  wisdom: +16, bond: +5,  trait: '知恵者' },
-  swift:    { power: +3,  speed: +16, wisdom: -4,  bond: -3,  trait: '俊敏'   },
-  bond:     { power: -4,  speed: +3,  wisdom: +5,  bond: +16, trait: '絆持ち' },
-  cautious: { power: -5,  speed: -5,  wisdom: +8,  bond: +8,  trait: '慎重'   },
-  wild:     { power: +16, speed: +8,  wisdom: -8,  bond: -5,  trait: '野生'   },
+  brave:    { power: +14, speed: +5,  wisdom: -4,  bond: +3,  trait: 'brave'    },
+  wise:     { power: -4,  speed: -4,  wisdom: +16, bond: +5,  trait: 'wise'     },
+  swift:    { power: +3,  speed: +16, wisdom: -4,  bond: -3,  trait: 'swift'    },
+  bond:     { power: -4,  speed: +3,  wisdom: +5,  bond: +16, trait: 'bond'     },
+  cautious: { power: -5,  speed: -5,  wisdom: +8,  bond: +8,  trait: 'cautious' },
+  wild:     { power: +16, speed: +8,  wisdom: -8,  bond: -5,  trait: 'wild'     },
 }
 
 /** 選択肢を適用してlifeformを更新 */
@@ -29,25 +35,25 @@ export function determineElement(lifeform) {
   const { power, speed, wisdom, bond } = lifeform.stats
 
   // 2つのパラメータが共に高い場合の複合属性
-  if (power >= 70 && speed >= 70) return '炎'
-  if (wisdom >= 70 && bond >= 70)  return '闇'
+  if (power >= 70 && speed >= 70) return 'fire'
+  if (wisdom >= 70 && bond >= 70)  return 'dark'
 
   // 最も高いパラメータで決定
   const scores = { power, speed, wisdom, bond }
   const dominant = Object.entries(scores).sort(([, a], [, b]) => b - a)[0][0]
-  const map = { power: '炎', speed: '風', wisdom: '光', bond: '水' }
+  const map = { power: 'fire', speed: 'wind', wisdom: 'light', bond: 'water' }
 
-  // パラメータ合計が低い場合は '土'
+  // パラメータ合計が低い場合は 'earth'
   const total = power + speed + wisdom + bond
-  if (total < 200) return '土'
+  if (total < 200) return 'earth'
 
   return map[dominant]
 }
 
 /** 冒険サマリー文字列を生成（Bedrockプロンプト用） */
 export function buildAdventureSummary(adventureLog) {
-  if (!adventureLog?.scenes) return '冒険の記録なし'
+  if (!adventureLog?.scenes) return 'No adventure record'
   return adventureLog.scenes
-    .map((s, i) => `シーン${i + 1}「${s.title}」: ${s.chosenText || s.chosenId}を選択`)
-    .join('、')
+    .map((s, i) => `Scene ${i + 1} "${s.title}": chose "${s.chosenText || s.chosenId}"`)
+    .join(', ')
 }

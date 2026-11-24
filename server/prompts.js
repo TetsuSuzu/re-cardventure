@@ -1,45 +1,47 @@
 /** Bedrockへ送るプロンプトテンプレート群 */
 
 export function buildLifeformPrompt() {
-  return `あなたはファンタジーゲームのAI生命体デザイナーです。
-以下のJSONフォーマットで、ユニークなAI生命体を1体生成してください。
-名前は2〜5文字のカタカナ、外見は詩的な日本語で2〜3文で表現してください。
+  return `You are a creature designer for a gentle, family-friendly fantasy adventure game.
+Create one unique AI lifeform that will become the player's companion.
+Give it a name of 1 to 2 words that sounds like a classic English-language fantasy name (for example "Elowen" or "Brightfern").
+Describe its appearance in 2 to 3 poetic, warm sentences.
 
-出力形式（JSONのみ、説明文不要）:
+Output format (JSON only, no explanation):
 {
-  "name": "カタカナの名前",
-  "appearance": "外見の説明文"
+  "name": "Fantasy-style English name",
+  "appearance": "Description of its appearance"
 }`
 }
 
 export function buildScenePrompt({ sceneIndex, lifeform, previousChoices, chapter, destination }) {
   const prevText = previousChoices?.length
-    ? previousChoices.map(p => `シーン${p.sceneId + 1}: 「${p.chosenText}」を選択`).join('、')
-    : 'なし'
+    ? previousChoices.map(p => `Scene ${p.sceneId + 1}: chose "${p.chosenText}"`).join('; ')
+    : 'None'
 
-  return `あなたはテキストアドベンチャーゲームのストーリーテラーです。
-以下の条件でシーン${sceneIndex + 1}を生成してください。
-${chapter ? `これは冒険の第${chapter}章です。` : ''}${destination ? `舞台は「${destination}」です。情景描写に反映してください。` : ''}
+  return `You are the storyteller of a gentle, family-friendly fantasy text adventure game.
+Write scene ${sceneIndex + 1} using the conditions below. Write everything in English.
+${chapter ? `This is chapter ${chapter} of the journey. ` : ''}${destination ? `The setting is "${destination}". Reflect it in the scenery.` : ''}
 
-【AI生命体】
-- 名前: ${lifeform.name}
-- 特徴: ${lifeform.traits?.join('、') || 'なし'}
-- 前回までの選択: ${prevText}
+[AI lifeform]
+- Name: ${lifeform.name}
+- Traits: ${lifeform.traits?.join(', ') || 'None'}
+- Previous choices: ${prevText}
 
-【ルール】
-- ナラティブは200〜300文字の日本語
-- 選択肢は3つ、それぞれ異なる方向性（勇敢/知的/素早い/絆/慎重/野生）
-- 前回の選択内容を自然にストーリーに反映させる
-- typeは以下のいずれか: brave / wise / swift / bond / cautious / wild
+[Rules]
+- The narrative is 80 to 120 words of calm, natural English
+- Offer exactly 3 choices, each with a different direction (brave / wise / swift / bond / cautious / wild)
+- Naturally reflect the previous choices in the story
+- Each choice "type" must be exactly one of: brave, wise, swift, bond, cautious, wild
+- Keep the tone warm and adventurous, suitable for all ages
 
-出力形式（JSONのみ）:
+Output format (JSON only):
 {
-  "title": "シーンのタイトル（10文字以内）",
-  "narrative": "ストーリーテキスト",
+  "title": "Scene title (up to 5 words)",
+  "narrative": "Story text",
   "choices": [
-    { "id": "a", "text": "選択肢テキスト", "type": "タイプ" },
-    { "id": "b", "text": "選択肢テキスト", "type": "タイプ" },
-    { "id": "c", "text": "選択肢テキスト", "type": "タイプ" }
+    { "id": "a", "text": "Choice text", "type": "one of brave/wise/swift/bond/cautious/wild" },
+    { "id": "b", "text": "Choice text", "type": "one of brave/wise/swift/bond/cautious/wild" },
+    { "id": "c", "text": "Choice text", "type": "one of brave/wise/swift/bond/cautious/wild" }
   ]
 }`
 }
@@ -47,35 +49,36 @@ ${chapter ? `これは冒険の第${chapter}章です。` : ''}${destination ? `
 export function buildCardPrompt({ lifeform, adventureSummary }) {
   const dominantStat = Object.entries(lifeform.stats ?? {})
     .sort(([, a], [, b]) => b - a)[0]?.[0] ?? 'bond'
-  const statLabel = { power: '力', speed: '速さ', wisdom: '知恵', bond: '絆' }
+  const statLabel = { power: 'Power', speed: 'Speed', wisdom: 'Wisdom', bond: 'Bond' }
 
-  return `あなたはトレーディングカードゲームのカードライターです。
-以下の冒険の記録をもとに、カードのテキストを生成してください。
+  return `You are a card writer for a fantasy trading card game.
+Based on the adventure record below, write the text for a card. Write everything in English.
 
-【AI生命体】
-- 名前: ${lifeform.name}
-- 特徴: ${lifeform.traits?.join('、') || 'なし'}
-- 属性: ${lifeform.element ?? '未定'}
-- 最も高いパラメータ: ${statLabel[dominantStat] ?? dominantStat}
+[AI lifeform]
+- Name: ${lifeform.name}
+- Traits: ${lifeform.traits?.join(', ') || 'None'}
+- Element: ${lifeform.element ?? 'undecided'} (element ids are: fire, water, wind, earth, light, dark)
+- Highest stat: ${statLabel[dominantStat] ?? dominantStat}
 
-【冒険のまとめ】
+[Adventure summary]
 ${adventureSummary}
 
-【ルール】
-- カード名は「形容詞 + の + 名前」形式（例: 嵐渡りのエクシア）
-- フレーバーテキストは20〜40文字の詩的な一文（「」で囲む）
-- スキル名は4〜8文字の印象的な名前
-- スキル説明は30文字以内
+[Rules]
+- The card name is 2 to 4 words (for example "Stormwalker Exia")
+- The flavor text is one poetic sentence, wrapped in double quotes
+- The skill name is 2 to 3 words and sounds memorable
+- The skill description is one short sentence
+- Keep the tone gentle and family-friendly
+- If you mention the element or traits in the text, use only these ids: element is one of fire, water, wind, earth, light, dark; trait is one of brave, wise, swift, bond, cautious, wild
 
-出力形式（JSONのみ）:
+Output format (JSON only):
 {
-  "cardName": "カード名",
-  "flavorText": "「フレーバーテキスト」",
-  "skillName": "スキル名",
-  "skillDescription": "スキル説明文"
+  "cardName": "Card name",
+  "flavorText": "\"Flavor text\"",
+  "skillName": "Skill name",
+  "skillDescription": "Skill description"
 }`
 }
-
 export function buildIllustrationPrompt({ sceneTitle, chosenText, lifeformAppearance, element }) {
   return `Fantasy illustration, ${lifeformAppearance ?? 'glowing ethereal being'}, ${sceneTitle} scene, ${chosenText}, glowing energy, adventurous atmosphere, anime style, vibrant colors, detailed background, 16:9 aspect ratio, ${element ?? ''} element magic`
 }

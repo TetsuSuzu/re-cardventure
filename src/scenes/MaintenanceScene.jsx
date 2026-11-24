@@ -10,12 +10,8 @@ export default function MaintenanceScene({ onRetry, checking }) {
           <span className="maintenance-scene__logo-main">Cardventure</span>
         </div>
 
-        <h1 className="maintenance-scene__title">ただいまメンテナンス中です</h1>
-
         <p className="maintenance-scene__text">
-          サーバーは現在停止しています。<br />
-          営業時間は平日 9:00〜21:00 です。<br />
-          時間をおいて、もう一度お越しください。
+          The game is temporarily unavailable. Please try again later.
         </p>
 
         <button
@@ -23,7 +19,7 @@ export default function MaintenanceScene({ onRetry, checking }) {
           onClick={onRetry}
           disabled={checking}
         >
-          {checking ? '確認中…' : '再読み込み'}
+          {checking ? 'Checking…' : 'Retry'}
         </button>
       </div>
     </div>

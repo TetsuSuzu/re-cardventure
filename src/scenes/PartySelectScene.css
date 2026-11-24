@@ -25,6 +25,20 @@
   font-size: 1.6rem;
   letter-spacing: 0.1em;
 }
+.party-select-scene__opponent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.party-select-scene__opponent-label {
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-bond);
+}
+.party-select-scene__opponent-hint { font-size: 0.85rem; opacity: 0.75; }
 .party-select-scene__list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

@@ -51,8 +51,8 @@ export default function BattleScene() {
         <span className="battle-scene__logo">Re:Cardventure — BATTLE</span>
         <span className="battle-scene__turn">
           {status === 'ongoing'
-            ? (isPlayerTurn ? '⚔️ あなたのターン' : '⏳ 相手のターン')
-            : (status === 'playerWin' ? '🎉 勝利！' : '💀 敗北…')}
+            ? (isPlayerTurn ? '⚔️ Your Turn' : "⏳ Opponent's Turn")
+            : (status === 'playerWin' ? '🎉 Victory!' : '💀 Defeat')}
         </span>
       </header>
 
@@ -89,15 +89,15 @@ export default function BattleScene() {
             onClick={() => handleAction('attack')}
             disabled={!isPlayerTurn || cpuWaiting || status !== 'ongoing'}
           >
-            ⚔️ 攻撃
+            ⚔️ Attack
           </button>
           <button
             className="btn battle-scene__action-btn battle-scene__action-btn--skill"
             onClick={() => handleAction('skill')}
             disabled={!isPlayerTurn || cpuWaiting || skillUsed.player >= 2 || status !== 'ongoing'}
           >
-            ✨ スキル
-            <span className="battle-scene__skill-count">残{2 - skillUsed.player}回</span>
+            ✨ Skill
+            <span className="battle-scene__skill-count">{2 - skillUsed.player} left</span>
           </button>
         </div>
       </div>

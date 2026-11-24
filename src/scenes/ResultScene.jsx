@@ -21,13 +21,13 @@ export default function ResultScene() {
       <div className="result-scene__inner">
         {/* 勝敗 */}
         <div className={`result-scene__verdict result-scene__verdict--${isWin ? 'win' : 'lose'}`}>
-          {isWin ? '🎉 勝利！' : '💀 敗北…'}
+          {isWin ? '🎉 Victory!' : '💀 Defeat'}
         </div>
 
         <p className="result-scene__sub">
           {isWin
-            ? `${playerCard.name}は${cpuCard.name}を下した。`
-            : `${playerCard.name}は${cpuCard.name}に敗れた。——それでも、冒険は続く。`}
+            ? `${playerCard.name} defeated ${cpuCard.name}.`
+            : `${playerCard.name} fell to ${cpuCard.name}. Better luck next time. The adventure goes on.`}
         </p>
 
         {/* カード表示 */}
@@ -38,16 +38,16 @@ export default function ResultScene() {
         {/* 統計 */}
         <div className="result-scene__stats">
           <div className="result-scene__stat">
-            <span>与えたダメージ</span>
+            <span>Damage Dealt</span>
             <strong>{dealtDmg}</strong>
           </div>
           <div className="result-scene__stat">
-            <span>受けたダメージ</span>
+            <span>Damage Taken</span>
             <strong>{receivedDmg}</strong>
           </div>
           <div className="result-scene__stat">
-            <span>スキル使用回数</span>
-            <strong>{skillCount}回</strong>
+            <span>Skills Used</span>
+            <strong>{skillCount}</strong>
           </div>
         </div>
 
@@ -57,7 +57,7 @@ export default function ResultScene() {
             className="btn btn--primary"
             onClick={() => dispatch({ type: 'SET_SCENE', payload: 'ADVENTURE' })}
           >
-            ✦ 冒険を続ける
+            ✦ Continue the Adventure
           </button>
         </div>
       </div>

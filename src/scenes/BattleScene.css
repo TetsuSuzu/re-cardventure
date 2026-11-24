@@ -111,6 +111,7 @@
 .battle-scene__actions {
   display: flex;
   gap: 12px;
+  flex-wrap: wrap; /* 狭い幅でボタンが横にはみ出さないよう折り返す */
   justify-content: center;
   padding: 12px 0 16px;
   position: sticky;
@@ -120,7 +121,7 @@
 }
 
 .battle-scene__action-btn {
-  min-width: 140px;
+  min-width: 160px;
   padding: 12px 24px;
   font-size: 0.95rem;
   letter-spacing: 0.08em;
@@ -163,3 +164,8 @@
 .battle-scene__side--cpu    { grid-area: cpu;    align-items: flex-end; }
 .battle-scene__log          { grid-area: log; }
 .battle-scene__actions      { grid-area: actions; }
+
+/* 360px 幅でも小カード 2 枚(170px × 2)が収まるよう余白を詰める */
+@media (max-width: 380px) {
+  .battle-scene__body { padding: 8px 4px; column-gap: 4px; }
+}

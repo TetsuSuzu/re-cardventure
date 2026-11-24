@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../App'
 import { clearSave, loadGame } from '../systems/saveData'
+import { getDisplayName } from '../systems/displayNames'
 import './TitleScene.css'
 
 export default function TitleScene({ justLoggedIn = false }) {
@@ -68,9 +69,9 @@ export default function TitleScene({ justLoggedIn = false }) {
             className="btn btn--primary title-scene__start-btn"
             onClick={() => dispatch({ type: 'LOAD_GAME', payload: save })}
           >
-            ▶ 続きから
+            ▶ Continue
             <span className="title-scene__save-info">
-              {(() => { const a = save.party[save.activeIndex] ?? save.party[0]; return `${a.card.name}(${a.card.rarity}・${a.card.stageName ?? '幼年期'}) ・ 手持ち${save.party.length}体 ・ 第${save.chaptersCleared}章クリア済み` })()}
+              {(() => { const a = save.party[save.activeIndex] ?? save.party[0]; return `${a.card.name} (${a.card.rarity} · ${getDisplayName('stage', a.card.stage)}) · Party: ${save.party.length} · Chapters cleared: ${save.chaptersCleared}` })()}
             </span>
           </button>
         )}
@@ -78,12 +79,12 @@ export default function TitleScene({ justLoggedIn = false }) {
         <button
           className={`btn title-scene__start-btn ${save ? 'title-scene__new-btn' : 'btn--primary'}`}
           onClick={() => {
-            if (save && !window.confirm('保存されている冒険を消して、はじめからにします。よろしいですか？')) return
+            if (save && !window.confirm('This will erase your saved adventure and start over. Continue?')) return
             clearSave()
             dispatch({ type: 'START_NEW_GAME' })
           }}
         >
-          ✦ {save ? 'はじめから' : '冒険を始める'}
+          ✦ {save ? 'New Game' : 'Start Adventure'}
         </button>
       </div>
     </div>

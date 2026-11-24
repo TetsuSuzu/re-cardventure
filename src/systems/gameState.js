@@ -34,6 +34,7 @@ export const initialState = {
   isLoading: false,
   error: null,
   battle: null,
+  pendingCpuCard: null,    // パーティ選択画面で先に見せる道中バトルの相手 (バトル開始時に使ってクリア)
   battleDone: false,       // 今の章の道中バトルを済ませたか
   chaptersCleared: 0,      // クリア済みの章の数 (難易度・表示に使う)
   destination: null,       // 今の冒険先
@@ -79,10 +80,12 @@ function syncActive(state) {
 /** 道中のバトルを始める (出すパートナーは state.card) */
 function startBattle(state) {
   const card = refreshCard(state.card, state.lifeform)
-  const cpuCard = pickCpuCard(state.chaptersCleared)
+  // 先に抽選済みの相手があればそれを使い、無ければここで抽選する
+  const cpuCard = state.pendingCpuCard ?? pickCpuCard(state.chaptersCleared)
   return {
     ...state,
     card,
+    pendingCpuCard: null,
     battle: initBattle(card, cpuCard),
     battleDone: true,
     scene: 'BATTLE',
@@ -215,6 +218,7 @@ function reduce(state, action) {
         currentSceneData: null,
         adventureLog: newAdventureLog(),
         battle: null,
+        pendingCpuCard: null,
         battleDone: false,
         chapterWins: 0,
         evolution: null,
@@ -248,8 +252,10 @@ function reduce(state, action) {
 
       if (nextIndex >= TOTAL_SCENES) return arriveAtTown(next)
       if (nextIndex === BATTLE_AT_SCENE && !state.battleDone) {
-        // 手持ちが複数いるなら、バトルに出す相棒を選ばせる
-        return next.party.length > 1 ? { ...next, scene: 'PARTY_SELECT' } : startBattle({ ...next, battleDone: true })
+        // 手持ちが複数いるなら、相手を先に抽選して見せたうえで、バトルに出す相棒を選ばせる
+        return next.party.length > 1
+          ? { ...next, pendingCpuCard: pickCpuCard(state.chaptersCleared), scene: 'PARTY_SELECT' }
+          : startBattle({ ...next, battleDone: true })
       }
       return { ...next, scene: 'ADVENTURE' }
     }

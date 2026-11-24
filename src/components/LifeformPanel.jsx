@@ -1,11 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { ELEMENT_ICONS, getDisplayName } from '../systems/displayNames.js'
 import './LifeformPanel.css'
 
-const ELEMENT_ICONS = {
-  '炎': '🔥', '水': '💧', '風': '🌀', '土': '🪨', '光': '✨', '闇': '🌑',
-}
-
-const STAT_LABELS = { power: '力', speed: '速さ', wisdom: '知恵', bond: '絆' }
+const STAT_LABELS = { power: 'Power', speed: 'Speed', wisdom: 'Wisdom', bond: 'Bond' }
 const STAT_COLORS = { power: 'power', speed: 'speed', wisdom: 'wisdom', bond: 'bond' }
 
 export default function LifeformPanel({ lifeform }) {
@@ -18,7 +15,7 @@ export default function LifeformPanel({ lifeform }) {
   if (!lifeform) {
     return (
       <div className="lifeform-panel lifeform-panel--empty">
-        <div className="lifeform-panel__placeholder">AI生命体を召喚中…</div>
+        <div className="lifeform-panel__placeholder">Summoning your companion...</div>
       </div>
     )
   }
@@ -42,7 +39,7 @@ export default function LifeformPanel({ lifeform }) {
       <div className="lifeform-panel__name">{lifeform.name}</div>
       {lifeform.element && (
         <div className="lifeform-panel__element" data-element={lifeform.element}>
-          {ELEMENT_ICONS[lifeform.element]} {lifeform.element}属性
+          {ELEMENT_ICONS[lifeform.element]} {getDisplayName('element', lifeform.element)}
         </div>
       )}
 
@@ -50,7 +47,7 @@ export default function LifeformPanel({ lifeform }) {
       {lifeform.traits.length > 0 && (
         <div className="lifeform-panel__traits">
           {lifeform.traits.map(t => (
-            <span key={t} className="lifeform-panel__trait">{t}</span>
+            <span key={t} className="lifeform-panel__trait">{getDisplayName('trait', t)}</span>
           ))}
         </div>
       )}
@@ -59,7 +56,7 @@ export default function LifeformPanel({ lifeform }) {
       <div className="lifeform-panel__stats">
         {Object.entries(lifeform.stats).map(([key, val]) => (
           <div key={key} className="lifeform-panel__stat">
-            <span className="lifeform-panel__stat-label">{STAT_LABELS[key]}</span>
+            <span className="lifeform-panel__stat-label">{STAT_LABELS[key] ?? key}</span>
             <div className="lifeform-panel__stat-bar-bg">
               <div
                 className={`lifeform-panel__stat-bar lifeform-panel__stat-bar--${STAT_COLORS[key]}`}

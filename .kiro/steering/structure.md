@@ -4,7 +4,7 @@
 
 ```
 /
-├─ index.html, vite.config.js, package.json, .env.example
+├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example
 ├─ dist/                 ビルド成果物(編集しない)
 ├─ docs/                 基本設計書.md, 詳細設計書.md (古い記述あり。コードが正)
 ├─ infra/schedule.yaml   ECS の稼働スケジュール(CloudFormation)
@@ -12,7 +12,9 @@
 │   ├─ index.js          Express 起動・CORS・ルート登録・/api/health
 │   ├─ bedrock.js        Bedrock 呼び出し(invokeText / invokeImage / extractJson)
 │   ├─ prompts.js        プロンプト定義
-│   ├─ mockData.js       サーバー側フォールバック用データ
+│   ├─ mockData.js       サーバー側フォールバック用データ(英語)
+│   ├─ validators.js     AI 出力の許可リストとサニタイズ(sanitizeElement / sanitizeChoiceType / sanitizeTrait)
+│   ├─ validators.test.js  validators.js のテスト
 │   ├─ routes/           story.js, card.js, image.js
 │   └─ Dockerfile, .dockerignore, .env.example
 └─ src/
@@ -26,9 +28,16 @@
         ├─ lifeformLogic.js  選択肢による成長・属性判定
         ├─ cardService.js    カード付随アセット(名前・画像)の取得
         ├─ apiClient.js      API 呼び出し (`apiUrl`)
+        ├─ displayNames.js   表示名テーブル・属性アイコン/色・getDisplayName(category, id)
         ├─ saveData.js       localStorage セーブ(saveGame/loadGame/clearSave)
-        └─ mockData.js       モック用データ(生命体・シーン・CPU カード)
+        ├─ mockData.js       モック用データ(生命体・シーン・CPU カード。英語)
+        └─ *.test.js         実装の隣に置くテスト(lifeformLogic / displayNames / saveData / noJapanese)
 ```
+
+## テスト
+- Vitest(`vitest.config.js`)。`npm test`(`vitest run`)で `src/**/*.test.js` と `server/**/*.test.js` を実行する。既定は node 環境で、localStorage が必要なテストは先頭に `// @vitest-environment jsdom` を書く。
+- プロパティベーステストには `fast-check` を使う。
+- `src/systems/noJapanese.test.js` は、`.js` / `.jsx` のコメントを除いたコード部分に日本語が混入していないか(UI 文言・エラーメッセージ・モックデータなど)を検査する。
 
 ## 責務の分け方
 - ゲームのルール・数値・計算は `src/systems/` に置き、純関数と定数を中心にする。画面からは `dispatch` で reducer を呼ぶ。
@@ -49,17 +58,22 @@
 - CSS クラス: BEM 風のケバブケース。ブロック名はシーン名を kebab 化(`PartySelectScene` → `party-select-scene`)。`block__element`、`block--modifier`。共通は `.app`, `.btn`, `.btn--primary`, `.spinner` など。
 - CSS 変数: `index.css` の `:root` に定義(`--color-*`, `--element-*`, `--font-base`, `--font-title`)。色の直書きより変数を使う。
 - ドメイン値
-  - 表示用(属性・trait・ステージ名・レアリティ以外)は日本語: 炎/水/風/土/光/闇。
-  - 内部識別子は英語: `status`('ongoing'/'playerWin'/'cpuWin')、スキル effect(`power_strike` など)、選択肢 type(`brave` など)、stats キー、レアリティ(`R/SR/SSR`)。
+  - 表示用・内部識別子ともに英語。表示名は `src/systems/displayNames.js`(`getDisplayName(category, id)`)から取得する。
+  - 識別子(`fire/water/wind/earth/light/dark`)と表示名(`Fire/Water/Wind/Earth/Light/Dark`)を分けて持つ。ロジック層は識別子だけを扱い、後から別言語のテーブルを足せる。
+  - 内部識別子の例: 属性(`fire` など)、trait(`brave` など)、`status`('ongoing'/'playerWin'/'cpuWin')、スキル effect(`power_strike` など)、選択肢 type(`brave` など)、stats キー、レアリティ(`R/SR/SSR`)。
 
 ## コードスタイル
 - セミコロンなし、シングルクォート、インデント 2 スペース。
 - 代入や定義の `=` を縦に揃える書き方が既存コードにある(強制ではないが周辺に合わせる)。
-- コメント・UI 文言・エラーメッセージは日本語。関数や定数の説明は `/** ... */` の 1 行コメントが基本。
+- コメントは日本語。UI 文言・エラーメッセージ・AI 出力・モックデータは英語。関数や定数の説明は `/** ... */` の 1 行コメントが基本。
+- コード部分(コメント以外)に日本語を入れると `noJapanese.test.js` が失敗する。
 - import: フロントは拡張子なしの箇所が多く、`systems/` 内は `.js` 付きが混在している。編集するファイルの既存スタイルに合わせる。サーバーは ESM のため相対 import に `.js` 拡張子が必須。
 - `App.jsx` と `scenes/` は相互に import する(循環参照だが動作に問題なし)。
 
 ## 変更時のチェックポイント
 - カードや能力値の式を変えるときは `cardGenerator.js`、バトルは `battleEngine.js`、章の長さ・難易度は `gameState.js`(`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`)を見る。
-- セーブ対象のフィールドを変えるときは `saveData.js` の `VERSION` とマイグレーションを更新する。
+- セーブ対象のフィールドを変えるときは `saveData.js` の `VERSION`(現在 3)とマイグレーションを更新する。`VERSION` が一致しない旧データは破棄される。
+- 表示名(属性・trait・ステージ・レアリティ・スキル既定名など)を足す・変えるときは `displayNames.js` を編集する。
+- 新しい属性・trait を足すときは、識別子の許可リストを `lifeformLogic.js`(`ELEMENT_IDS` / `TRAIT_IDS`)と `server/validators.js` の両方で更新し、`displayNames.js` に表示名も足す。
+- 変更後は `npm test` を実行する。
 - 新しい API を足すときは `server/routes/` に追加し、フォールバックと `apiClient.js` 側の呼び出しも揃える。

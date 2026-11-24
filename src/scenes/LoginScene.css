@@ -27,7 +27,7 @@
   align-items: center;
   gap: 24px;
   padding: 56px 40px 48px;
-  width: min(420px, 90vw);
+  width: min(520px, 90vw);
   overflow: visible;
   animation: fadeInUp 0.8s ease both;
 }
@@ -47,6 +47,18 @@
 
 /* ロゴ（TitleScene と同じスタイル） */
 .login-scene__logo {
+  /* 「Re:」と「Cardventure」を 1 行に並べ、文字の下端(ベースライン)を揃える。
+     font-size はここで決め、子要素は em で相対指定する。
+     箱幅 min(520px, 90vw) から左右 padding 80px とロゴ padding 8px を引いた幅に 1 行を収める。
+     1 行の幅の見積もり: Cardventure 約 7.33em + Re:(0.7em × 約 1.55em ≒ 1.1em)
+     + 字間(0.04em × 14 文字 ≒ 0.56em) ≒ 9.0em。余裕を見て 9.4em で割る。
+     上限は従来どおり 4rem */
+  font-size: min(4rem, calc((min(520px, 90vw) - 88px) / 9.4));
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  white-space: nowrap;
   line-height: 1.2;
   letter-spacing: 0.04em;
   text-align: center;
@@ -57,8 +69,7 @@
 
 .login-scene__logo-re {
   font-family: var(--font-title);
-  font-size: clamp(1.6rem, 5vw, 2.4rem);
-  display: block;
+  font-size: 0.7em;
   background: linear-gradient(180deg, #ffe08a, #ff9a2e);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -70,7 +81,9 @@
 
 .login-scene__logo-main {
   font-family: var(--font-title);
-  font-size: clamp(2.4rem, 8vw, 4rem);
+  /* font-size は親(.login-scene__logo)の値をそのまま使う */
+  font-size: 1em;
+  white-space: nowrap;
   font-weight: 700;
   background: linear-gradient(170deg, #fff5c0 0%, #ffb733 35%, #ff6a00 70%, #c43600 100%);
   -webkit-background-clip: text;

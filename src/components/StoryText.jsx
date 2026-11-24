@@ -52,7 +52,7 @@ export default function StoryText({ text, speed = 28, onComplete }) {
         {displayed}
         {!done && <span className="story-text__cursor">|</span>}
       </p>
-      {!done && <div className="story-text__hint">クリックでスキップ</div>}
+      {!done && <div className="story-text__hint">Click to skip</div>}
     </div>
   )
 }

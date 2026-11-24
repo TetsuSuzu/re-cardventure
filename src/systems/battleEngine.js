@@ -8,7 +8,7 @@ export function initBattle(playerCard, cpuCard) {
     cpuCard:      { ...cpuCard,    currentHp: cpuCard.hp    },
     isPlayerTurn: playerFirst,
     turn: 1,
-    log: [playerFirst ? 'あなたの先攻！' : `${cpuCard.name}の先攻！`],
+    log: [playerFirst ? 'You move first!' : `${cpuCard.name} moves first!`],
     skillUsed: { player: 0, cpu: 0 },
     buffs: {
       player: { atkMul: 1, defMul: 1, spdMul: 1, barrierTurns: 0, surgeTurns: 0, boostTurns: 0 },
@@ -80,7 +80,7 @@ export function applyPlayerAction(battle, action) {
 
   // スキル使用制限チェック
   if (isSkill && skillUsed.player >= 2) {
-    return { ...battle, log: [...log, 'スキルはもう使えない！'] }
+    return { ...battle, log: [...log, 'No skill uses left!'] }
   }
 
   if (isSkill) {
@@ -90,17 +90,17 @@ export function applyPlayerAction(battle, action) {
     if (effect === 'heal') {
       const healAmt = Math.round(playerCard.hp * 0.2)
       newPlayerCard.currentHp = Math.min(playerCard.hp, playerCard.currentHp + healAmt)
-      newLog.push(`${playerCard.name}が【${playerCard.skill.name}】を使った！ HP+${healAmt}！`)
+      newLog.push(`${playerCard.name} uses ${playerCard.skill.name}! Recovers ${healAmt} HP!`)
     } else {
       newBuffs.player = applySkillBuff(newBuffs.player, effect)
       const dmg = calcDamage(playerCard, cpuCard, true, newBuffs.player, newBuffs.cpu)
       newCpuCard.currentHp -= dmg
-      newLog.push(`${playerCard.name}が【${playerCard.skill.name}】を使った！ ${cpuCard.name}に${dmg}ダメージ！`)
+      newLog.push(`${playerCard.name} uses ${playerCard.skill.name}! ${cpuCard.name} takes ${dmg} damage!`)
     }
   } else {
     const dmg = calcDamage(playerCard, cpuCard, false, newBuffs.player, newBuffs.cpu)
     newCpuCard.currentHp -= dmg
-    newLog.push(`${playerCard.name}の攻撃！ ${cpuCard.name}に${dmg}ダメージ！`)
+    newLog.push(`${playerCard.name} attacks! ${cpuCard.name} takes ${dmg} damage!`)
   }
 
   // バフのターン経過
@@ -110,7 +110,7 @@ export function applyPlayerAction(battle, action) {
   // 勝敗チェック
   if (newCpuCard.currentHp <= 0) {
     newCpuCard.currentHp = 0
-    newLog.push(`${cpuCard.name}を倒した！`)
+    newLog.push(`${cpuCard.name} is defeated!`)
     return {
       ...battle,
       playerCard: newPlayerCard,
@@ -156,17 +156,17 @@ export function cpuTurn(battle) {
     if (effect === 'heal') {
       const healAmt = Math.round(cpuCard.hp * 0.2)
       newCpuCard.currentHp = Math.min(cpuCard.hp, cpuCard.currentHp + healAmt)
-      newLog.push(`${cpuCard.name}が【${cpuCard.skill.name}】を使った！ HP+${healAmt}！`)
+      newLog.push(`${cpuCard.name} uses ${cpuCard.skill.name}! Recovers ${healAmt} HP!`)
     } else {
       newBuffs.cpu = applySkillBuff(newBuffs.cpu, effect)
       const dmg = calcDamage(cpuCard, playerCard, true, newBuffs.cpu, newBuffs.player)
       newPlayerCard.currentHp -= dmg
-      newLog.push(`${cpuCard.name}が【${cpuCard.skill.name}】を使った！ ${playerCard.name}に${dmg}ダメージ！`)
+      newLog.push(`${cpuCard.name} uses ${cpuCard.skill.name}! ${playerCard.name} takes ${dmg} damage!`)
     }
   } else {
     const dmg = calcDamage(cpuCard, playerCard, false, newBuffs.cpu, newBuffs.player)
     newPlayerCard.currentHp -= dmg
-    newLog.push(`${cpuCard.name}の攻撃！ ${playerCard.name}に${dmg}ダメージ！`)
+    newLog.push(`${cpuCard.name} attacks! ${playerCard.name} takes ${dmg} damage!`)
   }
 
   newBuffs.player = tickBuffs(newBuffs.player)
@@ -174,7 +174,7 @@ export function cpuTurn(battle) {
 
   if (newPlayerCard.currentHp <= 0) {
     newPlayerCard.currentHp = 0
-    newLog.push(`${playerCard.name}は倒れた...`)
+    newLog.push(`${playerCard.name} is defeated...`)
     return {
       ...battle,
       playerCard: newPlayerCard,

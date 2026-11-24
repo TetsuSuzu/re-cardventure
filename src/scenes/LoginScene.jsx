@@ -36,7 +36,7 @@ export default function LoginScene({ onLogin }) {
       sessionStorage.setItem(STORAGE_KEY, 'ok')
       onLogin()
     } else {
-      setError('パスワードが違います')
+      setError('Incorrect password')
       setShaking(true)
       setPassword('')
       setTimeout(() => setShaking(false), 500)
@@ -52,21 +52,21 @@ export default function LoginScene({ onLogin }) {
           <span className="login-scene__logo-main">Cardventure</span>
         </div>
 
-        <p className="login-scene__lead">冒険に参加するにはパスワードを入力してください</p>
+        <p className="login-scene__lead">Enter the password to join the adventure</p>
 
         <form className="login-scene__form" onSubmit={handleSubmit}>
           <input
             ref={inputRef}
             type="password"
             className="login-scene__input"
-            placeholder="パスワード"
+            placeholder="Password"
             value={password}
             onChange={(e) => { setPassword(e.target.value); setError('') }}
             autoComplete="current-password"
           />
           {error && <p className="login-scene__error">{error}</p>}
           <button type="submit" className="btn btn--primary login-scene__btn">
-            ✦ 入場する
+            ✦ Enter
           </button>
         </form>
       </div>
