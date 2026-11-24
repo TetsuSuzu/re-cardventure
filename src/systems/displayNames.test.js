@@ -20,7 +20,7 @@ const CATEGORIES = [...new Set(KNOWN_PAIRS.map(([c]) => c))]
 
 describe('getDisplayName', () => {
   // Feature: english-localization, Property 4: For any defined identifier, getDisplayName returns a non-empty string without Japanese characters
-  it('定義済みの識別子では非空で日本語を含まない英語名を返す', () => {
+  it('returns a non-empty English name without Japanese characters for defined identifiers', () => {
     fc.assert(
       fc.property(fc.constantFrom(...KNOWN_PAIRS), ([category, id]) => {
         const result = getDisplayName(category, id)
@@ -31,7 +31,7 @@ describe('getDisplayName', () => {
   })
 
   // Feature: english-localization, Property 4: For any unknown string id, getDisplayName returns the id itself (non-empty, no Japanese)
-  it('未知の識別子では識別子そのものを返す', () => {
+  it('returns the identifier itself for unknown identifiers', () => {
     const knownIds = new Set(KNOWN_PAIRS.map(([, id]) => String(id)))
     const unknownId = fc
       .string({ minLength: 1 })
@@ -45,12 +45,12 @@ describe('getDisplayName', () => {
     )
   })
 
-  describe('具体例', () => {
-    it('属性', () => {
+  describe('examples', () => {
+    it('element', () => {
       expect(getDisplayName('element', 'fire')).toBe('Fire')
       expect(getDisplayName('element', 'dark')).toBe('Dark')
     })
-    it('ステージ(添字・数値文字列)', () => {
+    it('stage (index and numeric string)', () => {
       expect(getDisplayName('stage', 0)).toBe('Hatchling')
       expect(getDisplayName('stage', '4')).toBe('Ultimate')
     })
@@ -58,20 +58,20 @@ describe('getDisplayName', () => {
       expect(getDisplayName('trait', 'wise')).toBe('Sage')
       expect(getDisplayName('trait', 'lone')).toBe('Lone')
     })
-    it('レアリティ', () => {
+    it('rarity', () => {
       expect(getDisplayName('rarityLabel', 'SSR')).toBe('SSR')
       expect(getDisplayName('rarityDescription', 'SR')).toBe('Rare')
     })
-    it('スキル', () => {
+    it('skill', () => {
       expect(getDisplayName('skillName', 'power_strike')).toBe('Blazing Strike')
       expect(getDisplayName('skillDescription', 'speed_boost')).toBe('Greatly boosts speed for 2 turns.')
     })
-    it('未知の ID・範囲外の添字・未知のカテゴリは ID を返す', () => {
+    it('returns the id for unknown ids, out-of-range indexes, and unknown categories', () => {
       expect(getDisplayName('element', 'unknown_id')).toBe('unknown_id')
       expect(getDisplayName('stage', 99)).toBe('99')
       expect(getDisplayName('nope', 'fire')).toBe('fire')
     })
-    it('Object.prototype のキー名でも例外を投げず ID を返す', () => {
+    it('returns the id without throwing for Object.prototype key names', () => {
       expect(getDisplayName('element', 'toString')).toBe('toString')
       expect(getDisplayName('trait', '__proto__')).toBe('__proto__')
     })

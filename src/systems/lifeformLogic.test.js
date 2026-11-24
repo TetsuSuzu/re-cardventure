@@ -27,7 +27,7 @@ function referenceElement({ power, speed, wisdom, bond }) {
 describe('determineElement', () => {
   // Feature: english-localization, Property 1: For any stats combination (power, speed, wisdom, bond integers 10-100), determineElement returns one of fire/water/wind/earth/light/dark
   // Validates: Requirements 4.1, 4.5
-  it('常に有効な Element_Id を返す', () => {
+  it('always returns a valid Element_Id', () => {
     fc.assert(
       fc.property(statArb, statArb, statArb, statArb, (power, speed, wisdom, bond) => {
         return ELEMENT_IDS.includes(determineElement(toLifeform(power, speed, wisdom, bond)))
@@ -38,7 +38,7 @@ describe('determineElement', () => {
 
   // Feature: english-localization, Property 2: For any stats combination, determineElement matches the pre-change decision order mapped 1:1 to English identifiers
   // Validates: Requirements 4.5, 4.6, 14.5
-  it('判定順序が変更前のリファレンス実装と同値である', () => {
+  it('matches the pre-change reference implementation decision order', () => {
     fc.assert(
       fc.property(statArb, statArb, statArb, statArb, (power, speed, wisdom, bond) => {
         const stats = { power, speed, wisdom, bond }
@@ -49,20 +49,20 @@ describe('determineElement', () => {
   })
 
   // 境界値の具体例
-  describe('境界値', () => {
+  describe('boundary values', () => {
     const cases = [
-      ['power・speed が共に 70 → fire', [70, 70, 10, 10], 'fire'],
-      ['power 70・speed 69 は fire にならない(最大値 power → fire、合計 ≥200 の場合)', [70, 69, 40, 40], 'fire'],
-      ['speed のみ 70 以上(power 69) → wind', [69, 70, 40, 40], 'wind'],
-      ['wisdom・bond が共に 70 → dark', [10, 10, 70, 70], 'dark'],
-      ['wisdom 70・bond 69 → light', [40, 40, 70, 69], 'light'],
-      ['power・speed と wisdom・bond が全て 70 以上なら fire が優先', [70, 70, 70, 70], 'fire'],
-      ['合計 199 → earth', [50, 50, 50, 49], 'earth'],
-      ['合計 200 は earth にならない(同値は power 優先 → fire)', [50, 50, 50, 50], 'fire'],
-      ['power が最大 → fire', [60, 50, 40, 50], 'fire'],
-      ['speed が最大 → wind', [50, 60, 40, 50], 'wind'],
-      ['wisdom が最大 → light', [50, 40, 60, 50], 'light'],
-      ['bond が最大 → water', [50, 40, 50, 60], 'water'],
+      ['power and speed both 70 -> fire', [70, 70, 10, 10], 'fire'],
+      ['power 70 and speed 69 is not the fire rule (max stat power -> fire, total >= 200)', [70, 69, 40, 40], 'fire'],
+      ['only speed >= 70 (power 69) -> wind', [69, 70, 40, 40], 'wind'],
+      ['wisdom and bond both 70 -> dark', [10, 10, 70, 70], 'dark'],
+      ['wisdom 70 and bond 69 -> light', [40, 40, 70, 69], 'light'],
+      ['fire takes priority when all stats are >= 70', [70, 70, 70, 70], 'fire'],
+      ['total 199 -> earth', [50, 50, 50, 49], 'earth'],
+      ['total 200 is not earth (ties prefer power -> fire)', [50, 50, 50, 50], 'fire'],
+      ['power is max -> fire', [60, 50, 40, 50], 'fire'],
+      ['speed is max -> wind', [50, 60, 40, 50], 'wind'],
+      ['wisdom is max -> light', [50, 40, 60, 50], 'light'],
+      ['bond is max -> water', [50, 40, 50, 60], 'water'],
     ]
     it.each(cases)('%s', (_label, [power, speed, wisdom, bond], expected) => {
       expect(determineElement(toLifeform(power, speed, wisdom, bond))).toBe(expected)
@@ -82,7 +82,7 @@ const lifeformArb = fc.record({
 describe('applyChoice', () => {
   // Feature: english-localization, Property 3: For any lifeform and choiceType, applyChoice adds at most one new Trait_Id from TRAIT_IDS, with no duplicates and at most 5 traits
   // Validates: Requirements 4.3
-  it('trait を TRAIT_IDS からのみ高々 1 つ追加し、重複なし・最大 5 件を保つ', () => {
+  it('adds at most one trait from TRAIT_IDS, keeping no duplicates and at most 5', () => {
     fc.assert(
       fc.property(lifeformArb, choiceTypeArb, (lifeform, choiceType) => {
         const { traits } = applyChoice(lifeform, choiceType)
@@ -101,16 +101,16 @@ describe('applyChoice', () => {
 
   const baseLifeform = () => ({ stats: { power: 50, speed: 50, wisdom: 50, bond: 50 }, traits: [] })
 
-  it.each(['brave', 'wise', 'swift', 'bond', 'cautious', 'wild'])('%s を適用すると同名の Trait_Id が 1 つ追加される', (choiceType) => {
+  it.each(['brave', 'wise', 'swift', 'bond', 'cautious', 'wild'])('applying %s adds the matching Trait_Id once', (choiceType) => {
     expect(applyChoice(baseLifeform(), choiceType).traits).toEqual([choiceType])
   })
 
-  it('trait が既に 5 件のときは増えない', () => {
+  it('does not add a trait when there are already 5', () => {
     const lifeform = { ...baseLifeform(), traits: ['brave', 'wise', 'swift', 'bond', 'cautious'] }
     expect(applyChoice(lifeform, 'wild').traits).toEqual(lifeform.traits)
   })
 
-  it('同じ trait を持っている場合は重複しない', () => {
+  it('does not duplicate an existing trait', () => {
     const lifeform = { ...baseLifeform(), traits: ['brave'] }
     expect(applyChoice(lifeform, 'brave').traits).toEqual(['brave'])
   })
