@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
+import { ELEMENT_ICONS, ELEMENT_COLORS, getDisplayName } from '../systems/displayNames.js'
 import './CardViewer.css'
 
-const ELEMENT_ICONS = {
-  '炎': '🔥', '水': '💧', '風': '🌀', '土': '🪨', '光': '✨', '闇': '🌑',
-}
-const ELEMENT_COLORS = {
-  '炎': '#ff6b35', '水': '#4a9eff', '風': '#7ae582',
-  '土': '#c9a84c', '光': '#ffd84a', '闇': '#9c27b0',
-}
 const RARITY_STARS = { R: 1, SR: 2, SSR: 3 }
 
 export default function CardViewer({ card, animated = false, size = 'md' }) {
@@ -28,7 +22,8 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
   const rarityClass = `card--${card.rarity?.toLowerCase() ?? 'r'}`
   const sizeClass   = `card--${size}`
   const elemColor   = ELEMENT_COLORS[card.element] ?? '#7c6aff'
-  const stars       = RARITY_STARS[card.rarity] ?? 1
+  const rarity      = card.rarity ?? 'R'
+  const stars       = RARITY_STARS[rarity] ?? 1
 
   return (
     <div
@@ -47,10 +42,13 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
         <div className="card__top">
           <div className="card__title">
             <div className="card__name">{card.name}</div>
-            {card.stageName && <div className="card__stage">{card.stageName}</div>}
+            {card.stage != null && <div className="card__stage">{getDisplayName('stage', card.stage)}</div>}
           </div>
-          <div className="card__rarity" title={`レアリティ ${card.rarity} (R < SR < SSR)`}>
-            <span className="card__rarity-label">{card.rarity ?? 'R'}</span>
+          <div
+            className="card__rarity"
+            title={`Rarity: ${getDisplayName('rarityLabel', rarity)} (${getDisplayName('rarityDescription', rarity)}) (R < SR < SSR)`}
+          >
+            <span className="card__rarity-label">{getDisplayName('rarityLabel', rarity)}</span>
             <span className="card__rarity-stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
           </div>
         </div>
@@ -69,7 +67,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
           )}
           {card.element && (
             <div className="card__element">
-              {ELEMENT_ICONS[card.element]} {card.element}
+              {ELEMENT_ICONS[card.element]} {getDisplayName('element', card.element)}
             </div>
           )}
         </div>

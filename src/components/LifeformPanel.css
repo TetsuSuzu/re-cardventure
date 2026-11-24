@@ -67,12 +67,12 @@
   border: 1px solid currentColor;
 }
 
-.lifeform-panel__element[data-element='炎'] { color: var(--element-fire); }
-.lifeform-panel__element[data-element='水'] { color: var(--element-water); }
-.lifeform-panel__element[data-element='風'] { color: var(--element-wind); }
-.lifeform-panel__element[data-element='土'] { color: var(--element-earth); }
-.lifeform-panel__element[data-element='光'] { color: var(--element-light); }
-.lifeform-panel__element[data-element='闇'] { color: var(--element-dark); }
+.lifeform-panel__element[data-element='fire'] { color: var(--element-fire); }
+.lifeform-panel__element[data-element='water'] { color: var(--element-water); }
+.lifeform-panel__element[data-element='wind'] { color: var(--element-wind); }
+.lifeform-panel__element[data-element='earth'] { color: var(--element-earth); }
+.lifeform-panel__element[data-element='light'] { color: var(--element-light); }
+.lifeform-panel__element[data-element='dark'] { color: var(--element-dark); }
 
 /* トレイツ */
 .lifeform-panel__traits {
