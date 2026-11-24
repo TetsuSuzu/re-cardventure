@@ -1,0 +1,65 @@
+# 技術スタック
+
+## フロントエンド(リポジトリルート)
+- React 18 + Vite 5 (`@vitejs/plugin-react`)。JavaScript(`.jsx` / `.js`)のみで TypeScript は使わない。
+- ESM (`"type": "module"`)。
+- 状態管理は `useReducer` + `createContext`(`src/systems/gameState.js` の `gameReducer`、`App.jsx` の `GameContext` / `useGame`)。外部の状態管理ライブラリは使わない。
+- スタイルは通常の `.css` を side-effect import する。CSS Modules ではない(README/docs の記述は古い)。
+- テスト・リンター・フォーマッタの設定はない。
+
+## バックエンド(`server/`)
+- Node.js (Dockerfile は `node:22-alpine`) + Express 4。独自の `package.json` を持つ ESM。
+- 依存: `@aws-sdk/client-bedrock-runtime`, `cors`, `dotenv`, `express`。
+- Amazon Bedrock(既定リージョン `ap-northeast-1`)
+  - テキスト: `jp.anthropic.claude-haiku-4-5-20251001-v1:0`(`BEDROCK_TEXT_MODEL` で変更可)
+  - 画像: `amazon.titan-image-generator-v2:0`(`BEDROCK_IMAGE_MODEL`)。512×512。
+    - Titan Image Generator は東京(ap-northeast-1)でもバージニア北部(us-east-1)でも利用できないことを確認済み。
+    - そのため現状は常に画像生成が失敗し、`imageBase64: null` のフォールバックで動いている。カードは属性アイコンのプレースホルダー表示になる。
+    - 画像を出すには、利用可能な別のモデル・リージョンへ `invokeImage` と環境変数を変更する必要がある。
+- API:
+  - `GET  /api/health`
+  - `POST /api/story/lifeform`
+  - `POST /api/story/scene`
+  - `POST /api/card/generate`
+  - `POST /api/image/illustration`
+  - `POST /api/image/card`
+- 各ルートは Bedrock 失敗時に `_fallback: true` を付けて 200 でモックデータを返す(画像は `imageBase64: null`)。
+- プロンプトは `server/prompts.js`(日本語。画像プロンプトのみ英語)。AI の返答は `extractJson` で JSON を抽出する。
+- JSON ボディ上限 10mb。CORS は localhost:5173、127.0.0.1:5173、`FRONTEND_ORIGINS`(カンマ区切り)を許可。
+
+## インフラ
+- フロントエンド: AWS Amplify(`VITE_*` 変数は Amplify の環境変数にも設定する)。
+- API: ECS(IAM ロールで認証、本番では AWS キー不要)。ALB / CloudFront 経由。
+- `infra/schedule.yaml`(CloudFormation): ECS を平日 9:00〜21:00 JST のみ稼働させる。21:00 に EventBridge Scheduler が `DesiredCount=0`、9:00 に Lambda(Python 3.12、土日祝を除外、祝日取得失敗時は起動を優先)が `DesiredCount=1`。ALB 等は止めず、停止中はフロントがメンテナンス画面を出す。
+
+## コマンド
+
+| 用途 | コマンド | 場所 |
+|---|---|---|
+| 依存インストール | `npm install` | ルートと `server/` の両方 |
+| フロント開発サーバー | `npm run dev`(5173) | ルート |
+| ビルド | `npm run build` | ルート(出力は `dist/`) |
+| ビルド確認 | `npm run preview` | ルート |
+| API サーバー起動 | `npm run server` または `node index.js` | ルート / `server/` |
+| API の Docker ビルド | `docker build` | コンテキストは `server/` |
+
+- dev サーバーは `/api` を `http://localhost:3001` にプロキシする(`vite.config.js`)。
+- 開発サーバーやウォッチ系コマンドは常駐するので、エージェントは実行せずユーザーに任せる。
+
+## 環境変数
+
+フロント(ルートの `.env`、雛形は `.env.example`):
+- `VITE_USE_MOCK`: `'false'` 以外ならモックモード(サーバー・AWS 不要)。未設定でもモック。
+- `VITE_API_BASE_URL`: API の接続先(末尾スラッシュは除去される)。未設定なら相対パス(dev は Vite proxy)。
+- `VITE_LOGIN_PASSWORD`: 未設定ならログインなし。クライアントに埋め込まれるため機密にならない。
+
+サーバー(`server/.env`、雛形は `server/.env.example`):
+- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION`
+- `BEDROCK_TEXT_MODEL` / `BEDROCK_IMAGE_MODEL`
+- `PORT`(既定 3001)
+- `FRONTEND_ORIGINS`(`.env.example` には未記載)
+
+## 開発時の注意
+- ローカルで AWS なしに動かすなら、ルートの `.env` で `VITE_USE_MOCK=true`。
+- 実 API で動かすなら `VITE_USE_MOCK=false` にして `server/.env` に AWS 認証情報を設定し、API サーバーを起動する。
+- `.env` は秘密情報を含むのでコミットしない。
