@@ -102,3 +102,10 @@
   letter-spacing: 0.1em;
   margin-top: 4px;
 }
+
+.encounter-scene__reroll-btn {
+  align-self: flex-start;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+.encounter-scene__reroll-btn:disabled { opacity: 0.4; cursor: not-allowed; }

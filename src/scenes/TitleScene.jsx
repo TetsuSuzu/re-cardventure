@@ -60,7 +60,7 @@ export default function TitleScene({ justLoggedIn = false }) {
         </div>
 
         <p className="title-scene__tagline">
-          あなたの冒険が、世界に1枚だけのカードをつくる
+          - Your Adventure, Your Card -
         </p>
 
         {save && (
@@ -70,7 +70,7 @@ export default function TitleScene({ justLoggedIn = false }) {
           >
             ▶ 続きから
             <span className="title-scene__save-info">
-              {save.card.name}({save.card.rarity}) ・ 第{save.chaptersCleared}章クリア済み
+              {save.card.name}({save.card.rarity}・{save.card.stageName ?? '幼年期'}) ・ 第{save.chaptersCleared}章クリア済み
             </span>
           </button>
         )}
