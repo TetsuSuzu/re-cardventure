@@ -114,7 +114,7 @@ export default function AdventureScene() {
       <header className="adventure-scene__header">
         <span className="adventure-scene__logo">Re:Cardventure</span>
         <span className="adventure-scene__chapter">
-          第{chaptersCleared + 1}章{destination ? `　${destination}` : ''}
+          Chapter {chaptersCleared + 1}{destination ? `  ·  ${destination}` : ''}
         </span>
         <div className="progress-dots">
           {dots.map((s, i) => (
@@ -136,7 +136,7 @@ export default function AdventureScene() {
                   {illLoading ? '🎨' : '🌌'}
                 </div>
                 <span style={{ fontSize: '0.8rem', color: 'var(--color-text-sub)' }}>
-                  {illLoading ? '挿絵を生成中…' : sceneData?.title ?? ''}
+                  {illLoading ? 'Generating illustration…' : sceneData?.title ?? ''}
                 </span>
               </div>
             )}
@@ -154,7 +154,7 @@ export default function AdventureScene() {
             {loading ? (
               <div style={{ padding: '24px', display: 'flex', gap: '12px', alignItems: 'center', color: 'var(--color-text-sub)' }}>
                 <div className="spinner" />
-                <span>物語を紡いでいます…</span>
+                <span>Weaving the story…</span>
               </div>
             ) : (
               <StoryText

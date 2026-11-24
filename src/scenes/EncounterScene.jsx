@@ -36,7 +36,7 @@ export default function EncounterScene() {
     } catch (e) {
       if (!isCancelled()) {
         dispatch({ type: 'SET_CANDIDATE', payload: MOCK_LIFEFORMS[0] })
-        dispatch({ type: 'SET_ERROR', payload: 'AI生命体の生成に失敗しました。モックデータで代替しています。' })
+        dispatch({ type: 'SET_ERROR', payload: 'Failed to generate the AI lifeform. Using sample data instead.' })
       }
     } finally {
       if (!isCancelled()) setLoading(false)
@@ -80,12 +80,12 @@ export default function EncounterScene() {
         {loading || !candidate ? (
           <div className="encounter-scene__loading">
             <div className="spinner" />
-            <span>パートナーを呼んでいます…</span>
+            <span>Summoning your partner…</span>
           </div>
         ) : (
           <div className="encounter-scene__card">
             <p className="encounter-scene__kicker">
-              {recruiting ? '新しい仲間との出会い' : 'あなたの相棒との出会い'}
+              {recruiting ? 'A New Companion Appears' : 'Meet Your Partner'}
             </p>
             <div className="encounter-scene__main">
               <CardViewer card={candidate.card} animated size="md" />
@@ -93,30 +93,30 @@ export default function EncounterScene() {
                 <div className="encounter-scene__name">{candidate.lifeform.name}</div>
                 <p className="encounter-scene__appearance">{candidate.lifeform.appearance}</p>
                 <p className="encounter-scene__hint">
-                  バトルに出した相棒だけが、街に着くたびに進化します(幼年期 → 成長期 → 成熟期 → 完全体 → 究極体)。レアリティは出会いで決まり、変わりません。
+                  Only the partner you send into battle evolves each time you reach a town (Hatchling → Juvenile → Adult → Perfect → Ultimate). Rarity is set when you meet and never changes.
                 </p>
                 {API_MODE && !candidate.card.imageUrl && (
-                  <p className="encounter-scene__hint">🎨 イラストを生成中…(仲間にした後もそのまま続きます)</p>
+                  <p className="encounter-scene__hint">🎨 Generating artwork… (continues even after you recruit)</p>
                 )}
 
                 {!recruiting && (
                   <button className="btn btn--primary encounter-scene__start-btn" onClick={handleStart}>
-                    ✦ 冒険へ出発する
+                    ✦ Set Out
                   </button>
                 )}
 
                 {recruiting && !isFull && (
                   <button className="btn btn--primary encounter-scene__start-btn" onClick={() => handleRecruit(undefined)}>
-                    🤝 仲間にする({party.length + 1}/{MAX_PARTY})
+                    🤝 Recruit ({party.length + 1}/{MAX_PARTY})
                   </button>
                 )}
 
                 {recruiting && isFull && (
                   <div className="encounter-scene__replace">
-                    <p className="encounter-scene__hint">手持ちがいっぱいです。手放す相棒を選んでください。</p>
+                    <p className="encounter-scene__hint">Your party is full. Choose a partner to release.</p>
                     {party.map((m, i) => (
                       <button key={m.card.id} className="btn encounter-scene__replace-btn" onClick={() => handleRecruit(i)}>
-                        {m.card.name}を手放して仲間にする
+                        Release {m.card.name} and recruit
                       </button>
                     ))}
                   </div>
@@ -124,7 +124,7 @@ export default function EncounterScene() {
 
                 {recruiting && (
                   <button className="btn encounter-scene__cancel-btn" onClick={handleCancel}>
-                    やめて街に戻る
+                    Back to Town
                   </button>
                 )}
               </div>

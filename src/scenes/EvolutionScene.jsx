@@ -3,6 +3,7 @@ import { useGame } from '../App'
 import { fetchCardAssets } from '../systems/cardService'
 import { buildAdventureSummary } from '../systems/lifeformLogic'
 import CardViewer from '../components/CardViewer'
+import { getDisplayName } from '../systems/displayNames'
 import './EvolutionScene.css'
 
 /** 章の終わり: 街に到着し、パートナーが進化する。区切りとして点数も表示する */
@@ -33,8 +34,8 @@ export default function EvolutionScene() {
   return (
     <div className="evolution-scene">
       <div className="evolution-scene__inner">
-        <p className="evolution-scene__kicker">第{summary.chapter}章 クリア</p>
-        <h1 className="evolution-scene__title">🏘️ 街に到着した！</h1>
+        <p className="evolution-scene__kicker">Chapter {summary.chapter} Cleared</p>
+        <h1 className="evolution-scene__title">🏘️ Arrived in Town!</h1>
 
         <div className="evolution-scene__main">
         <div className="evolution-scene__cards">
@@ -52,15 +53,15 @@ export default function EvolutionScene() {
         <div className="evolution-scene__side">
         <p className="evolution-scene__message">
           {showAfter && (evolved
-            ? `${card.lifeform.name}が進化した！ ${before.stageName} → ${card.stageName}`
-            : `${card.lifeform.name}は、さらに力をつけた！`)}
-          {!showAfter && '…パートナーの体が光り始めた。'}
+            ? `${card.lifeform.name} evolved! ${getDisplayName('stage', before.stage)} → ${getDisplayName('stage', card.stage)}`
+            : `${card.lifeform.name} grew even stronger!`)}
+          {!showAfter && '...Your partner begins to glow.'}
         </p>
 
         <div className="evolution-scene__summary">
-          <div><span>この章の勝利</span><strong>{summary.wins}勝</strong></div>
-          <div><span>獲得スコア</span><strong>+{summary.chapterScore}</strong></div>
-          <div><span>累計スコア</span><strong>{score}</strong></div>
+          <div><span>Wins this chapter</span><strong>{summary.wins}</strong></div>
+          <div><span>Chapter score</span><strong>+{summary.chapterScore}</strong></div>
+          <div><span>Total score</span><strong>{score}</strong></div>
         </div>
 
         <button
@@ -68,7 +69,7 @@ export default function EvolutionScene() {
           onClick={() => dispatch({ type: 'SET_SCENE', payload: 'TOWN' })}
           disabled={!showAfter}
         >
-          街へ進む
+          Go to Town
         </button>
         </div>
         </div>

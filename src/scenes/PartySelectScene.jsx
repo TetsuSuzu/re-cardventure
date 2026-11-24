@@ -10,8 +10,8 @@ export default function PartySelectScene() {
   return (
     <div className="party-select-scene">
       <div className="party-select-scene__inner">
-        <p className="party-select-scene__kicker">道中のバトル</p>
-        <h1 className="party-select-scene__title">どの相棒で戦う？</h1>
+        <p className="party-select-scene__kicker">Battle on the Road</p>
+        <h1 className="party-select-scene__title">Who will fight?</h1>
 
         <div className="party-select-scene__list">
           {party.map((m, i) => (
@@ -22,7 +22,7 @@ export default function PartySelectScene() {
             >
               <CardViewer card={m.card} size="sm" />
               <span className="party-select-scene__name">{m.card.name}</span>
-              <span className="party-select-scene__stats">HP {m.card.hp} ・ ATK {m.card.atk} ・ SPD {m.card.spd}</span>
+              <span className="party-select-scene__stats">HP {m.card.hp} · ATK {m.card.atk} · SPD {m.card.spd}</span>
             </button>
           ))}
         </div>

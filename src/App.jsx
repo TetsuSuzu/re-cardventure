@@ -73,7 +73,7 @@ export default function App() {
     return (
       <div className="app">
         {apiStatus === 'checking'
-          ? <div className="maintenance-loading">読み込み中…</div>
+          ? <div className="maintenance-loading">Loading…</div>
           : <MaintenanceScene onRetry={recheck} checking={false} />}
       </div>
     )

@@ -5,9 +5,9 @@ import './TownScene.css'
 
 /** 次の冒険先。選んだ冒険先は物語の生成にも渡される */
 const DESTINATIONS = [
-  { id: 'forest', name: '霧深き森',   icon: '🌲', desc: '迷いの霧が立ちこめる古い森' },
-  { id: 'desert', name: '灼熱の砂漠', icon: '🏜️', desc: '蜃気楼の向こうに遺跡が眠る' },
-  { id: 'peak',   name: '凍てつく峠', icon: '🏔️', desc: '吹雪の山道。その先に何かが待つ' },
+  { id: 'forest', name: 'Misty Forest',     icon: '🌲', desc: 'An ancient forest wrapped in bewildering mist' },
+  { id: 'desert', name: 'Scorching Desert', icon: '🏜️', desc: 'Ruins lie sleeping beyond the mirages' },
+  { id: 'peak',   name: 'Frozen Pass',      icon: '🏔️', desc: 'A blizzard-swept trail. Something waits ahead' },
 ]
 
 /** 冒険の拠点。上=手持ちの相棒、下=次の冒険先・仲間との出会い */
@@ -19,7 +19,7 @@ export default function TownScene() {
 
   const handleDiscard = (index) => {
     const name = party[index].card.name
-    if (!window.confirm(`${name}を手放しますか？ 手放した相棒は戻りません。`)) return
+    if (!window.confirm(`Release ${name}? A released partner cannot come back.`)) return
     dispatch({ type: 'DISCARD_MEMBER', payload: { index } })
   }
 
@@ -27,13 +27,13 @@ export default function TownScene() {
     <div className="town-scene">
       <div className="town-scene__inner">
         <header className="town-scene__header">
-          <h1>🏘️ 街</h1>
-          <span className="town-scene__saved">✓ 自動セーブ済み</span>
+          <h1>🏘️ Town</h1>
+          <span className="town-scene__saved">✓ Autosaved</span>
         </header>
 
         {/* 上: 手持ちの相棒 */}
         <section className="town-scene__party">
-          <h2 className="town-scene__heading">手持ちの相棒 ({party.length}/{MAX_PARTY})</h2>
+          <h2 className="town-scene__heading">Your Partners ({party.length}/{MAX_PARTY})</h2>
           <div className="town-scene__party-list">
             {party.map((m, i) => (
               <div key={m.card.id} className={`town-scene__member ${i === activeIndex ? 'town-scene__member--active' : ''}`}>
@@ -41,13 +41,13 @@ export default function TownScene() {
                 <div className="town-scene__member-name">{m.card.name}</div>
                 {party.length > 1 && (
                   <button className="town-scene__discard-btn" onClick={() => handleDiscard(i)}>
-                    手放す
+                    Release
                   </button>
                 )}
               </div>
             ))}
             {Array.from({ length: MAX_PARTY - party.length }).map((_, i) => (
-              <div key={`empty-${i}`} className="town-scene__member town-scene__member--empty">空き</div>
+              <div key={`empty-${i}`} className="town-scene__member town-scene__member--empty">Empty</div>
             ))}
           </div>
         </section>
@@ -56,12 +56,12 @@ export default function TownScene() {
         <div className="town-scene__main">
           <div className="town-scene__side">
             <div className="town-scene__stats">
-              <div><span>クリアした章</span><strong>{chaptersCleared}</strong></div>
-              <div><span>通算勝利</span><strong>{wins}</strong></div>
-              <div><span>スコア</span><strong>{score}</strong></div>
+              <div><span>Chapters cleared</span><strong>{chaptersCleared}</strong></div>
+              <div><span>Total wins</span><strong>{wins}</strong></div>
+              <div><span>Score</span><strong>{score}</strong></div>
             </div>
 
-            <h2 className="town-scene__heading">次の冒険先</h2>
+            <h2 className="town-scene__heading">Next Destination</h2>
             <div className="town-scene__destinations">
               {DESTINATIONS.map(d => (
                 <button
@@ -80,7 +80,7 @@ export default function TownScene() {
                 <span className="town-scene__destination-icon">❔</span>
                 <span>
                   <strong>？？？</strong>
-                  <small>まだ見ぬ土地…… To Be Continued</small>
+                  <small>Uncharted lands... To Be Continued</small>
                 </span>
               </div>
             </div>
@@ -90,11 +90,11 @@ export default function TownScene() {
               onClick={() => dispatch({ type: 'START_RECRUIT' })}
               disabled={!recruitAvailable}
             >
-              🤝 {recruitAvailable ? '街で新しい仲間と出会う' : 'この街での出会いは済みました'}
+              🤝 {recruitAvailable ? 'Meet a new partner in town' : 'You have already met someone in this town'}
             </button>
 
             <button className="btn town-scene__title-btn" onClick={() => dispatch({ type: 'RESET_GAME' })}>
-              タイトルへ戻る
+              Back to Title
             </button>
           </div>
         </div>
