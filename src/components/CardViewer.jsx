@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { ELEMENT_ICONS, ELEMENT_COLORS, getDisplayName } from '../systems/displayNames.js'
 import './CardViewer.css'
 
-const RARITY_STARS = { R: 1, SR: 2, SSR: 3 }
-
 export default function CardViewer({ card, animated = false, size = 'md' }) {
   const [visible, setVisible] = useState(!animated)
   const [flipped, setFlipped]   = useState(!animated)
@@ -23,7 +21,6 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
   const sizeClass   = `card--${size}`
   const elemColor   = ELEMENT_COLORS[card.element] ?? '#7c6aff'
   const rarity      = card.rarity ?? 'R'
-  const stars       = RARITY_STARS[rarity] ?? 1
 
   return (
     <div
@@ -49,7 +46,6 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
             title={`Rarity: ${getDisplayName('rarityLabel', rarity)} (${getDisplayName('rarityDescription', rarity)}) (R < SR < SSR)`}
           >
             <span className="card__rarity-label">{getDisplayName('rarityLabel', rarity)}</span>
-            <span className="card__rarity-stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</span>
           </div>
         </div>
 

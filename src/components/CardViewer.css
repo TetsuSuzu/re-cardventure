@@ -104,11 +104,9 @@
 }
 
 .card__rarity {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   flex-shrink: 0;
   line-height: 1.1;
+  white-space: nowrap;
 }
 .card__rarity-label {
   font-family: var(--font-title);
@@ -118,11 +116,6 @@
   letter-spacing: 0.08em;
 }
 .card--ssr .card__rarity-label { color: #ffd34d; }
-.card__rarity-stars {
-  font-size: 0.7em;
-  letter-spacing: 0.05em;
-  color: #ffd34d;
-}
 
 /* ===== イラスト ===== */
 .card__image {
