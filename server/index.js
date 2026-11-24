@@ -40,5 +40,5 @@ app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 app.listen(PORT, () => {
   const hasKey = !!process.env.AWS_ACCESS_KEY_ID
   console.log(`✅ Re:Cardventure server running on http://localhost:${PORT}`)
-  console.log(`   AWS Key: ${hasKey ? '✅ 設定済み' : '⚠️  未設定（Bedrockは使用不可）'}`)
+  console.log(`   AWS Key: ${hasKey ? '✅ configured' : '⚠️  not set (Bedrock unavailable)'}`)
 })
