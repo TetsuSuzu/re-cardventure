@@ -85,6 +85,9 @@
   letter-spacing: 0.02em;
   line-height: 1.25;
   text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  /* 長い英単語・カード名は枠内で折り返す */
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .card__title { min-width: 0; }
@@ -239,6 +242,13 @@
   font-size: 0.78em;
   color: #e0e0f4;
   line-height: 1.5;
+  /* 英語の長文はカード枠を広げず 4 行で省略する */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
 .card--sm .card__skill-desc { display: none; }
 

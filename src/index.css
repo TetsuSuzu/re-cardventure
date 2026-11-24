@@ -21,7 +21,8 @@
   --element-light: #fff9c4;
   --element-dark:  #9c27b0;
 
-  --font-base:  'Noto Sans JP', sans-serif;
+  /* ラテン文字向けのシステムフォントを先頭に置く(外部読み込みは増やさない) */
+  --font-base:  'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans JP', sans-serif;
   --font-title: 'Cinzel', 'Noto Serif JP', serif;
 }
 
