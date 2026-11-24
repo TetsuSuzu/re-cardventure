@@ -79,7 +79,7 @@ export default function TownScene() {
               <div className="town-scene__destination town-scene__destination--locked">
                 <span className="town-scene__destination-icon">❔</span>
                 <span>
-                  <strong>？？？</strong>
+                  <strong>???</strong>
                   <small>Uncharted lands... To Be Continued</small>
                 </span>
               </div>
