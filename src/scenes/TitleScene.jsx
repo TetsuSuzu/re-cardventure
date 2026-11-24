@@ -70,7 +70,7 @@ export default function TitleScene({ justLoggedIn = false }) {
           >
             ▶ 続きから
             <span className="title-scene__save-info">
-              {save.card.name}({save.card.rarity}・{save.card.stageName ?? '幼年期'}) ・ 第{save.chaptersCleared}章クリア済み
+              {(() => { const a = save.party[save.activeIndex] ?? save.party[0]; return `${a.card.name}(${a.card.rarity}・${a.card.stageName ?? '幼年期'}) ・ 手持ち${save.party.length}体 ・ 第${save.chaptersCleared}章クリア済み` })()}
             </span>
           </button>
         )}
@@ -80,7 +80,7 @@ export default function TitleScene({ justLoggedIn = false }) {
           onClick={() => {
             if (save && !window.confirm('保存されている冒険を消して、はじめからにします。よろしいですか？')) return
             clearSave()
-            dispatch({ type: 'SET_SCENE', payload: 'ENCOUNTER' })
+            dispatch({ type: 'START_NEW_GAME' })
           }}
         >
           ✦ {save ? 'はじめから' : '冒険を始める'}

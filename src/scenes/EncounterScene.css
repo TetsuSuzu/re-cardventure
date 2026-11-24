@@ -103,9 +103,13 @@
   margin-top: 4px;
 }
 
-.encounter-scene__reroll-btn {
-  align-self: flex-start;
-  margin-bottom: 0.6rem;
+.encounter-scene__replace {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.encounter-scene__replace-btn,
+.encounter-scene__cancel-btn {
   font-size: 0.9rem;
 }
-.encounter-scene__reroll-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.encounter-scene__cancel-btn { opacity: 0.8; }
