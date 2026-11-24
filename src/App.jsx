@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useState } from 'react'
 import { gameReducer, initialState } from './systems/gameState'
 import { apiUrl } from './systems/apiClient'
+import { saveGame } from './systems/saveData'
 import MaintenanceScene from './scenes/MaintenanceScene'
 import LoginScene, { isAuthenticated } from './scenes/LoginScene'
 import TitleScene     from './scenes/TitleScene'
 import EncounterScene from './scenes/EncounterScene'
 import AdventureScene from './scenes/AdventureScene'
-import CardRevealScene from './scenes/CardRevealScene'
+import EvolutionScene from './scenes/EvolutionScene'
+import TownScene      from './scenes/TownScene'
 import BattleScene    from './scenes/BattleScene'
 import ResultScene    from './scenes/ResultScene'
 
@@ -17,9 +19,10 @@ const SCENES = {
   TITLE:       TitleScene,
   ENCOUNTER:   EncounterScene,
   ADVENTURE:   AdventureScene,
-  CARD_REVEAL: CardRevealScene,
   BATTLE:      BattleScene,
   RESULT:      ResultScene,
+  EVOLUTION:   EvolutionScene,
+  TOWN:        TownScene,
 }
 
 const HEALTH_TIMEOUT_MS = 8000
@@ -56,6 +59,13 @@ export default function App() {
   useEffect(() => {
     if (!useMock) recheck()
   }, [useMock, recheck])
+
+  // 自動セーブ: 街に着いた時と、冒険の出発時 (AI生成のイラストが届いた時にも更新する)
+  useEffect(() => {
+    const atTown = state.scene === 'TOWN'
+    const atDeparture = state.scene === 'ADVENTURE' && state.currentSceneIndex === 0
+    if (atTown || atDeparture) saveGame(state)
+  }, [state.scene, state.card?.imageUrl]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (apiStatus !== 'up') {
     return (

@@ -10,7 +10,7 @@ import './AdventureScene.css'
 
 export default function AdventureScene() {
   const { state, dispatch } = useGame()
-  const { lifeform, currentSceneIndex, adventureLog } = state
+  const { lifeform, currentSceneIndex, adventureLog, chaptersCleared, destination } = state
 
   const [sceneData,   setSceneData]   = useState(null)
   const [loading,     setLoading]     = useState(true)
@@ -43,7 +43,7 @@ export default function AdventureScene() {
           const res = await fetch(apiUrl('/api/story/scene'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sceneIndex: currentSceneIndex, lifeform, previousChoices }),
+            body: JSON.stringify({ sceneIndex: currentSceneIndex, lifeform, previousChoices, chapter: chaptersCleared + 1, destination }),
           })
           data = await res.json()
         }
@@ -113,6 +113,9 @@ export default function AdventureScene() {
       {/* ヘッダー */}
       <header className="adventure-scene__header">
         <span className="adventure-scene__logo">Re:Cardventure</span>
+        <span className="adventure-scene__chapter">
+          第{chaptersCleared + 1}章{destination ? `　${destination}` : ''}
+        </span>
         <div className="progress-dots">
           {dots.map((s, i) => (
             <div key={i} className={`progress-dot progress-dot--${s}`} />

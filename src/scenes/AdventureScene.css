@@ -108,3 +108,9 @@
     grid-column: 1;
   }
 }
+
+.adventure-scene__chapter {
+  font-size: 1rem;
+  color: var(--color-text);
+  letter-spacing: 0.08em;
+}
