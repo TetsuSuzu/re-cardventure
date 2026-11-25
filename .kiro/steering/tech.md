@@ -11,12 +11,16 @@
 ## バックエンド(`server/`)
 - Node.js (Dockerfile は `node:22-alpine`) + Express 4。独自の `package.json` を持つ ESM。
 - 依存: `@aws-sdk/client-bedrock-runtime`, `cors`, `dotenv`, `express`。
-- Amazon Bedrock(既定リージョン `ap-northeast-1`)
+- Amazon Bedrock(テキストの既定リージョンは `ap-northeast-1`)
   - テキスト: `jp.anthropic.claude-haiku-4-5-20251001-v1:0`(`BEDROCK_TEXT_MODEL` で変更可)
-  - 画像: `amazon.titan-image-generator-v2:0`(`BEDROCK_IMAGE_MODEL`)。512×512。
-    - Titan Image Generator は東京(ap-northeast-1)でもバージニア北部(us-east-1)でも利用できないことを確認済み。
-    - そのため現状は常に画像生成が失敗し、`imageBase64: null` のフォールバックで動いている。カードは属性アイコンのプレースホルダー表示になる。
-    - 画像を出すには、利用可能な別のモデル・リージョンへ `invokeImage` と環境変数を変更する必要がある。
+  - 画像: us-west-2 の Stable Image Core(`stability.stable-image-core-v1:1`)。1:1(約 1MP)の JPEG。
+    - モデルは `BEDROCK_IMAGE_MODEL`、リージョンは `BEDROCK_IMAGE_REGION`(既定 `us-west-2`)で変更できる。テキスト生成とは別のクライアントで呼ぶ(`server/bedrock.js`)。
+    - このモデルは LEGACY で、2027-05-09 まで利用できる。期限前に別のモデルへ移す。
+    - リクエストの組み立てとレスポンスの解析は `server/stableImage.js`(AWS SDK に依存しない純粋関数。`stableImage.test.js` でテストする)。
+    - JPEG にしているのは、PNG だと 1 枚が base64 で 1〜2MB になり、localStorage(約 5MB)がすぐ溢れるため。
+    - 失敗時(フィルター、モデルへのアクセス不可など)は画像なしで続行する。ルートが `imageBase64: null` を返し、カードは属性アイコンのプレースホルダー表示になる。
+    - ECS のタスクロールに、us-west-2 の対象モデルへの `bedrock:InvokeModel` が必要。
+    - 以前使っていた Titan Image Generator v2 は、東京・バージニア北部のどちらでも使えなかったため外した。
 - API:
   - `GET  /api/health`
   - `POST /api/story/lifeform`
@@ -63,7 +67,7 @@ pm run preview | ルート |
 
 サーバー(`server/.env`、雛形は `server/.env.example`):
 - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION`
-- `BEDROCK_TEXT_MODEL` / `BEDROCK_IMAGE_MODEL`
+- `BEDROCK_TEXT_MODEL` / `BEDROCK_IMAGE_MODEL` / `BEDROCK_IMAGE_REGION`(画像生成のリージョン。既定 `us-west-2`。`AWS_REGION` はテキスト生成用)
 - `PORT`(既定 3001)
 - `FRONTEND_ORIGINS`(`.env.example` には未記載)
 
