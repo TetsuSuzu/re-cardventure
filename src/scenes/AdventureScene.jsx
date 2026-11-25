@@ -157,7 +157,13 @@ export default function AdventureScene() {
 
         {/* 右カラム: AI生命体パネル */}
         <div className="adventure-scene__right">
-          <LifeformPanel lifeform={lifeform} />
+          <LifeformPanel
+            lifeform={lifeform}
+            card={state.card}
+            party={state.party}
+            activeIndex={state.activeIndex}
+            heading="Next Battle Partner"
+          />
         </div>
 
         {/* 選択肢 */}
