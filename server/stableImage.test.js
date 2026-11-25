@@ -25,7 +25,7 @@ describe('buildImageRequest', () => {
     expect(buildImageRequest('A small fox in a misty forest')).toEqual({
       prompt: 'A small fox in a misty forest',
       aspect_ratio: '1:1',
-      output_format: 'png'
+      output_format: 'jpeg'
     })
   })
 
@@ -58,20 +58,20 @@ describe('buildImageRequest', () => {
 })
 
 describe('parseImageResponse', () => {
-  it('returns a PNG data URL for a successful response', () => {
+  it('returns a JPEG data URL for a successful response', () => {
     const parsed = { seeds: [2130420379], finish_reasons: [null], images: ['QUJD'] }
-    expect(parseImageResponse(parsed)).toBe('data:image/png;base64,QUJD')
+    expect(parseImageResponse(parsed)).toBe('data:image/jpeg;base64,QUJD')
   })
 
   it('uses the first image and works without seeds or finish_reasons', () => {
-    expect(parseImageResponse({ images: ['AAAA', 'BBBB'] })).toBe('data:image/png;base64,AAAA')
+    expect(parseImageResponse({ images: ['AAAA', 'BBBB'] })).toBe('data:image/jpeg;base64,AAAA')
   })
 
-  it('wraps any non-empty base64 string as a data URL', () => {
+  it('wraps any non-empty base64 string as a JPEG data URL', () => {
     fc.assert(
       fc.property(fc.base64String({ minLength: 4 }), (image) => {
         expect(parseImageResponse({ finish_reasons: [null], images: [image] })).toBe(
-          `data:image/png;base64,${image}`
+          `data:image/jpeg;base64,${image}`
         )
       }),
       { numRuns: 100 }
