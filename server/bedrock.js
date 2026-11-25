@@ -1,6 +1,18 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime'
+import { DEFAULT_IMAGE_MODEL, DEFAULT_IMAGE_REGION, buildImageRequest, parseImageResponse } from './stableImage.js'
 
 const client = new BedrockRuntimeClient({ region: process.env.AWS_REGION ?? 'ap-northeast-1' })
+
+let imageClient = null
+
+/**
+ * 画像生成用のクライアント(テキスト生成とは別リージョン)。
+ * index.js の dotenv 読み込みより先にこのファイルが評価されるため、環境変数は初回の呼び出し時に読む。
+ */
+function getImageClient() {
+  imageClient ??= new BedrockRuntimeClient({ region: process.env.BEDROCK_IMAGE_REGION ?? DEFAULT_IMAGE_REGION })
+  return imageClient
+}
 
 /** Claude 3.x でテキスト生成 */
 export async function invokeText(prompt) {
@@ -20,27 +32,17 @@ export async function invokeText(prompt) {
   return parsed.content[0].text
 }
 
-/** Titan Image Generator v2 で画像生成 */
+/** Stable Image Core で画像生成(data URL を返す。失敗時は例外) */
 export async function invokeImage(prompt) {
-  const body = JSON.stringify({
-    taskType: 'TEXT_IMAGE',
-    textToImageParams: { text: prompt },
-    imageGenerationConfig: {
-      width: 512,
-      height: 512,
-      numberOfImages: 1,
-      quality: 'standard',
-    },
-  })
   const command = new InvokeModelCommand({
-    modelId: process.env.BEDROCK_IMAGE_MODEL ?? 'amazon.titan-image-generator-v2:0',
-    body,
+    modelId: process.env.BEDROCK_IMAGE_MODEL ?? DEFAULT_IMAGE_MODEL,
+    body: JSON.stringify(buildImageRequest(prompt)),
     contentType: 'application/json',
     accept: 'application/json',
   })
-  const response = await client.send(command)
+  const response = await getImageClient().send(command)
   const parsed = JSON.parse(Buffer.from(response.body).toString())
-  return `data:image/png;base64,${parsed.images[0]}`
+  return parseImageResponse(parsed)
 }
 
 /** AIレスポンスからJSONブロックを抽出 */
