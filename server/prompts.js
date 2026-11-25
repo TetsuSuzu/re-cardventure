@@ -79,8 +79,25 @@ Output format (JSON only):
   "skillDescription": "Skill description"
 }`
 }
-export function buildIllustrationPrompt({ sceneTitle, chosenText, lifeformAppearance, element }) {
-  return `Fantasy illustration, ${lifeformAppearance ?? 'glowing ethereal being'}, ${sceneTitle} scene, ${chosenText}, glowing energy, adventurous atmosphere, anime style, vibrant colors, detailed background, 16:9 aspect ratio, ${element ?? ''} element magic`
+/** 挿絵の prompt に入れる本文の最大文字数(長すぎると絵が散るので切る) */
+const MAX_ILLUSTRATION_NARRATIVE_CHARS = 800
+
+/**
+ * 冒険シーンの挿絵の prompt。シーンのタイトルと本文をもとにする。
+ * 画像は 1:1 で返ってくるので、横長の枠に切り取られても主役が残るよう中央に置かせる。
+ */
+export function buildIllustrationPrompt({ sceneTitle, narrative, lifeformAppearance, element } = {}) {
+  const title = String(sceneTitle ?? '').trim()
+  const story = String(narrative ?? '').trim().slice(0, MAX_ILLUSTRATION_NARRATIVE_CHARS)
+  const hero = String(lifeformAppearance ?? '').trim() || 'a glowing ethereal being'
+  return [
+    'Fantasy storybook illustration',
+    title && `scene "${title}"`,
+    `the hero is ${hero}`,
+    element && `${element} element magic`,
+    story && `scene description: ${story}`,
+    'glowing energy, adventurous atmosphere, gentle and family-friendly, anime style, vibrant colors, detailed background, subject centered so the image can be cropped to a wide frame',
+  ].filter(Boolean).join(', ')
 }
 
 export function buildCardImagePrompt({ lifeformAppearance, element, traits }) {

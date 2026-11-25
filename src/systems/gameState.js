@@ -230,7 +230,7 @@ function reduce(state, action) {
       return { ...state, currentSceneData: action.payload }
 
     case 'CHOOSE_OPTION': {
-      const { choiceId, choiceType, choiceText } = action.payload
+      const { choiceId, choiceType, choiceText, illustrationUrl } = action.payload
       const lifeform = applyChoice(state.lifeform, choiceType)
 
       // 冒険ログに記録
@@ -240,7 +240,7 @@ function reduce(state, action) {
         chosenId:   choiceId,
         chosenText: choiceText,
         choiceType,
-        illustrationUrl: null,
+        illustrationUrl: illustrationUrl ?? null, // そのシーンで表示した挿絵(届かなければ null)
       }
       const adventureLog = {
         ...state.adventureLog,
@@ -260,14 +260,7 @@ function reduce(state, action) {
       return { ...next, scene: 'ADVENTURE' }
     }
 
-    case 'SET_ILLUSTRATION': {
-      const scenes = [...(state.adventureLog?.scenes ?? [])]
-      const lastIdx = scenes.length - 1
-      if (lastIdx >= 0) {
-        scenes[lastIdx] = { ...scenes[lastIdx], illustrationUrl: action.payload }
-      }
-      return { ...state, adventureLog: { ...state.adventureLog, scenes } }
-    }
+
 
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload }

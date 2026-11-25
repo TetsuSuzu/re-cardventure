@@ -116,3 +116,22 @@ describe('pending CPU card on party select', () => {
     )
   })
 })
+
+describe('scene illustration in the adventure log', () => {
+  const chooseWith = (state, extra) => gameReducer(state, {
+    type: 'CHOOSE_OPTION',
+    payload: { choiceId: 'c1', choiceType: 'brave', choiceText: 'Go forward', ...extra },
+  })
+
+  it('records the illustration that was shown in the scene being left', () => {
+    const next = chooseWith(makeStateBeforeBattle(1), { illustrationUrl: 'data:image/jpeg;base64,QUJD' })
+    const entry = next.adventureLog.scenes.at(-1)
+    expect(entry.sceneId).toBe(BATTLE_AT_SCENE - 1)
+    expect(entry.illustrationUrl).toBe('data:image/jpeg;base64,QUJD')
+  })
+
+  it('records null when no illustration arrived', () => {
+    expect(chooseWith(makeStateBeforeBattle(1), {}).adventureLog.scenes.at(-1).illustrationUrl).toBeNull()
+    expect(chooseWith(makeStateBeforeBattle(1), { illustrationUrl: null }).adventureLog.scenes.at(-1).illustrationUrl).toBeNull()
+  })
+})
