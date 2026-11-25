@@ -14,7 +14,7 @@ function getImageClient() {
   return imageClient
 }
 
-/** Claude 3.x でテキスト生成 */
+/** テキスト生成(既定は Claude Haiku 4.5。BEDROCK_TEXT_MODEL で変更可) */
 export async function invokeText(prompt) {
   const body = JSON.stringify({
     anthropic_version: 'bedrock-2023-05-31',

@@ -11,6 +11,8 @@
 ├─ server/               API サーバー(独立した package.json)
 │   ├─ index.js          Express 起動・CORS・ルート登録・/api/health
 │   ├─ bedrock.js        Bedrock 呼び出し(invokeText / invokeImage / extractJson)
+│   ├─ stableImage.js    Stable Image Core のリクエスト組み立て・レスポンス解析(AWS SDK に依存しない純粋関数)
+│   ├─ stableImage.test.js  stableImage.js のテスト
 │   ├─ prompts.js        プロンプト定義
 │   ├─ mockData.js       サーバー側フォールバック用データ(英語)
 │   ├─ validators.js     AI 出力の許可リストとサニタイズ(sanitizeElement / sanitizeChoiceType / sanitizeTrait)

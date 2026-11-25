@@ -35,7 +35,7 @@
 | 状態管理 | useReducer + useContext |
 | バックエンド | Node.js + Express |
 | AI (テキスト) | Amazon Bedrock / Claude 3.5 Sonnet |
-| AI (画像) | Amazon Bedrock / Titan Image Generator v2 |
+| AI (画像) | Amazon Bedrock / Stable Image Core (us-west-2) |
 
 ---
 
@@ -82,7 +82,8 @@ AWS_ACCESS_KEY_ID=your_key
 AWS_SECRET_ACCESS_KEY=your_secret
 AWS_REGION=ap-northeast-1
 BEDROCK_TEXT_MODEL=anthropic.claude-3-5-sonnet-20241022-v2:0
-BEDROCK_IMAGE_MODEL=amazon.titan-image-generator-v2:0
+BEDROCK_IMAGE_MODEL=stability.stable-image-core-v1:1
+BEDROCK_IMAGE_REGION=us-west-2
 PORT=3001
 ```
 
@@ -146,7 +147,7 @@ flowchart LR
 
 **ネットワーク**: タスクは検証向けに公開サブネットに置き、パブリック IP を付与します。インバウンドは ALB の セキュリティグループからの 3001 番だけに制限するため、タスクへ直接アクセスすることはできません。本番運用では NAT Gateway とプライベートサブネットへの移行を検討してください（NAT Gateway は課金が発生します）。
 
-**画像生成**: Titan Image Generator v2 は東京・バージニア北部のどちらのリージョンでも利用できないことを確認しています。画像生成は失敗時にフォールバック（画像なし）となり、モデルの選定が決まるまで未対応です。
+**画像生成**: Stable Image Core（`stability.stable-image-core-v1:1`）を us-west-2 で呼び出します。東京リージョンにはこのモデルがないため、画像生成だけ環境変数 `BEDROCK_IMAGE_REGION` で別リージョンを指定します。このモデルは LEGACY で、2027-05-09 まで利用できます。ECS のタスクロールには、us-west-2 の対象モデルへの `bedrock:InvokeModel` が必要です。失敗時は画像なしで続行します（カードは属性アイコン表示）。
 
 - **フロントエンド:** Vite でビルドした静的ファイル（`dist`）を Amplify Hosting で配信します。
 - **バックエンド:** `server/` の Express API をコンテナ化し、ECS Fargate で実行します。Application Load Balancer を通じて HTTPS で API を公開します。
