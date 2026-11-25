@@ -3,6 +3,7 @@ import { useGame } from '../App'
 import { MOCK_SCENES } from '../systems/mockData'
 import { TOTAL_SCENES } from '../systems/gameState'
 import { apiUrl } from '../systems/apiClient'
+import { fetchSceneIllustration } from '../systems/illustrationService'
 import StoryText    from '../components/StoryText'
 import ChoiceButtons from '../components/ChoiceButtons'
 import LifeformPanel from '../components/LifeformPanel'
@@ -24,11 +25,22 @@ export default function AdventureScene() {
     let cancelled = false
     const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
 
+    // 挿絵は、本文が届いた直後に 1 シーン 1 回だけ頼む。シーンが変わった後に届いた応答は捨てる
+    const requestIllustration = (scene) => {
+      setIllLoading(true)
+      fetchSceneIllustration(scene, lifeform, () => cancelled).then((image) => {
+        if (cancelled) return
+        setIllustration(image)
+        setIllLoading(false)
+      })
+    }
+
     const loadScene = async () => {
       setLoading(true)
       setTextDone(false)
       setChoosing(false) // 前のシーンで選択済みのままだと、次のシーンの選択肢が押せなくなる
       setIllustration(null)
+      setIllLoading(false)
 
       try {
         let data
@@ -50,6 +62,7 @@ export default function AdventureScene() {
         if (!cancelled) {
           setSceneData(data)
           dispatch({ type: 'SET_SCENE_DATA', payload: data })
+          if (!useMock) requestIllustration(data)
         }
       } catch {
         if (!cancelled) {
@@ -64,39 +77,15 @@ export default function AdventureScene() {
     return () => { cancelled = true }
   }, [currentSceneIndex]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 挿絵生成（選択後・バックグラウンド）
-  const fetchIllustration = async (choice) => {
-    const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
-    if (useMock) return // モック時はスキップ
-    setIllLoading(true)
-    try {
-      const res = await fetch(apiUrl('/api/image/illustration'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sceneTitle: sceneData?.title,
-          chosenText: choice.text,
-          lifeformAppearance: lifeform?.appearance,
-          element: lifeform?.element,
-        }),
-      })
-      const { imageBase64 } = await res.json()
-      setIllustration(imageBase64)
-      dispatch({ type: 'SET_ILLUSTRATION', payload: imageBase64 })
-    } catch { /* 挿絵失敗はサイレントに無視 */ } finally {
-      setIllLoading(false)
-    }
-  }
-
   const handleChoose = (choice) => {
     if (choosing) return
     setChoosing(true)
-    fetchIllustration(choice)
     setTimeout(() => {
       dispatch({ type: 'CHOOSE_OPTION', payload: {
         choiceId:   choice.id,
         choiceType: choice.type,
         choiceText: choice.text,
+        illustrationUrl: illustration,
       }})
     }, 600)
   }
