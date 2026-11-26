@@ -26,6 +26,7 @@ TOWN: 冒険先を選んで次の章へ / 仲間と出会う(ENCOUNTER, recruiti
 - 手持ち `party` は `{ lifeform, card }` の配列。上限 `MAX_PARTY = 3`。最後の 1 体は手放せない。
 - `state.card` / `state.lifeform` は `party[activeIndex]` のミラー。reducer 末尾の `syncActive` で party へ書き戻す。
 - 進化するのは、その章でバトルに出した(`activeIndex` の)相棒のみ。
+- 冒険画面の右パネル(`LifeformPanel`)は、バトルに出す相棒のカード画像(`card.imageUrl`。なければ属性アイコン)と、見出し "Next Battle Partner" を出す。ほかの相棒がいるときは、パネルの下に "Also in your party" として名前と属性アイコンを小さく並べる。
 
 ### 生命体の能力値と選択肢
 - stats: `power / speed / wisdom / bond`(10〜100 にクランプ)。初期値は、API モードでは 4 つとも 50(`server/routes/story.js`)。モックでは生命体ごとに違う(power / speed / wisdom / bond の順に、Aurelis は 50 / 50 / 50 / 50、Mirelle は 40 / 60 / 60 / 40、Brannoch は 70 / 30 / 40 / 60)。
@@ -120,4 +121,5 @@ TOWN: 冒険先を選んで次の章へ / 仲間と出会う(ENCOUNTER, recruiti
 
 - UI 文言はすべて英語。AI へのプロンプト(`server/prompts.js`)も英語で、AI の出力(生命体名・シーン・カード文)は英語になる。モックデータ(`src/systems/mockData.js`、`server/mockData.js`)も英語。AI には属性と選択肢タイプを内部識別子で返させ、サーバー側(`server/validators.js` の `sanitizeElement` / `sanitizeChoiceType`)で許可リストに照らして補正する。
 - 生成対象: 生命体、冒険シーン(タイトル・本文・選択肢 3 つ)、カードの名前/フレーバー/スキル文、カード画像、挿絵。
+- 冒険シーンの挿絵(API モードのみ): 本文が届いた直後に、そのシーンのタイトルと本文から、1 シーンにつき 1 回だけ頼む(`illustrationService.js`)。そのシーンにいる間に届けば表示し、シーンが変わった後に届いた応答は捨てる。生成中は "Generating illustration…" を出す。表示した挿絵は、選択時に `CHOOSE_OPTION` の payload で冒険ログの `illustrationUrl` に残す。
 - モックモード(`VITE_USE_MOCK` が `'false'` 以外)では AI を使わず `src/systems/mockData.js` の固定データで動く。API 失敗時はサーバー・フロントの両方でモックにフォールバックする。

@@ -9,7 +9,7 @@ This feature fixes two problems on the adventure screen.
 
 The Game now requests the illustration right after the scene text arrives, from the title and the text of that scene, shows it while the player is still in the scene, and drops responses that arrive late. The panel shows the card image of the partner who will fight the next battle, a heading that says so, and a small list of the other partners.
 
-> **How this document was written.** This feature was implemented first, through chat with Kiro (vibe coding). This specification was written afterwards, on 2026-11-26, from the commit history and the code. Implementation: commits `6a6ab81` (illustration) and `6353d53` (panel) on the branch `fix/adventure-images` (PR #10). A later change of the illustration prompt order (Requirement 4.3) was implemented in the working tree of the same branch and was not committed when this document was written.
+> **How this document was written.** This feature was implemented first, through chat with Kiro (vibe coding). This specification was written afterwards, on 2026-11-26, from the commit history and the code. Implementation: commits `6a6ab81` (illustration) and `6353d53` (panel), merged by PR #10 (merge commit `ac9dc23`). The later change of the illustration prompt order (Requirement 4.3) was implemented in a local working tree of the same branch. It is not committed and `master` does not contain it yet, so Requirement 4.3 is not satisfied by `master` until it is merged.
 
 Out of scope: pre-generating the next scene's illustration, caching illustrations, changing the image model (see the spec `image-generation-stable-core`), and layouts narrower than 700 px.
 

@@ -6,7 +6,7 @@
 - 状態管理は `useReducer` + `createContext`(`src/systems/gameState.js` の `gameReducer`、`App.jsx` の `GameContext` / `useGame`)。外部の状態管理ライブラリは使わない。
 - スタイルは通常の `.css` を side-effect import する。CSS Modules ではない(README/docs の記述は古い)。
 - リンター・フォーマッタの設定はない。
-- テストは Vitest(`^3.2.7`)+ fast-check(`^4.11.0`)+ jsdom(`^31.0.1`)。`npm test`(`vitest run`)で実行する。設定は `vitest.config.js`。
+- テストは Vitest(`^3.2.7`)+ fast-check(`^4.11.0`)+ jsdom(`^31.0.1`)。`npm test`(`vitest run`)で実行する。設定は `vitest.config.js`(`.jsx` を読むため `esbuild.jsx` は `'automatic'`)。コンポーネントは `react-dom/server` で描画してテストする。
 
 ## バックエンド(`server/`)
 - Node.js (Dockerfile は `node:22-alpine`) + Express 4(`^4.19.2`)。独自の `package.json` を持つ ESM。
@@ -30,6 +30,7 @@
   - `POST /api/image/illustration`
   - `POST /api/image/card`
 - 各ルートは Bedrock 失敗時に `_fallback: true` を付けて 200 でモックデータを返す(画像は `imageBase64: null`)。`/api/story/scene` は、AI の返答の `choices` が配列でない・3 件未満のときも不正としてフォールバックする。`/api/card/generate` のフォールバックは固定の英語文言(`Hand of Fate` など)。
+- `POST /api/image/illustration` は `sceneTitle` / `narrative` / `lifeformAppearance` / `element` を受け取る(選んだ選択肢は送らない)。プロンプトは `buildIllustrationPrompt` で作り、本文は 800 文字で切る。
 - プロンプトは `server/prompts.js`(すべて英語。画像プロンプトも英語)。AI の返答は `extractJson` で JSON を抽出する。
 - プロンプトでは Bedrock のガードレールが反応しやすい暴力的な語を避ける。
 - AI には属性と選択肢タイプを内部識別子で返させ、`server/validators.js`(`sanitizeElement` / `sanitizeChoiceType` / `sanitizeTrait`)で許可リストに照らして補正する。

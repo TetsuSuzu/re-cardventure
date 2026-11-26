@@ -19,6 +19,7 @@
 │   ├─ stableImage.js    Stable Image Core のリクエスト組み立て・レスポンス解析(AWS SDK に依存しない純粋関数)
 │   ├─ stableImage.test.js  stableImage.js のテスト
 │   ├─ prompts.js        プロンプト定義
+│   ├─ prompts.test.js   prompts.js のテスト(挿絵プロンプト)
 │   ├─ mockData.js       サーバー側フォールバック用データ(英語)
 │   ├─ validators.js     AI 出力の許可リストとサニタイズ(sanitizeElement / sanitizeChoiceType / sanitizeTrait)
 │   ├─ validators.test.js  validators.js のテスト
@@ -27,23 +28,25 @@
 └─ src/
     ├─ main.jsx, App.jsx, index.css
     ├─ scenes/           画面単位。XxxScene.jsx と XxxScene.css が対
-    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons(各 .jsx + .css)
+    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons(各 .jsx + .css)。LifeformPanel.test.js を隣に置く
     └─ systems/          UI に依存しないロジック
         ├─ gameState.js      reducer・initialState・章/街/手持ちのルール
         ├─ battleEngine.js   バトル計算
         ├─ cardGenerator.js  カード生成・能力値・進化
         ├─ lifeformLogic.js  選択肢による成長・属性判定
         ├─ cardService.js    カード付随アセット(名前・画像)の取得
+        ├─ illustrationService.js  冒険シーンの挿絵の依頼(1 シーン 1 回、シーンが変わった後に届いた応答は捨てる)
         ├─ apiClient.js      API 呼び出し (`apiUrl`)
         ├─ displayNames.js   表示名テーブル・属性アイコン/色・getDisplayName(category, id)
         ├─ saveData.js       localStorage セーブ(saveGame/loadGame/clearSave)
         ├─ mockData.js       モック用データ(生命体・シーン・CPU カード。英語)
-        └─ *.test.js         実装の隣に置くテスト(lifeformLogic / displayNames / gameState / saveData / noJapanese)
+        └─ *.test.js         実装の隣に置くテスト(lifeformLogic / displayNames / gameState / saveData / noJapanese / illustrationService)
 ```
 
 ## テスト
 - Vitest(`vitest.config.js`)。`npm test`(`vitest run`)で `src/**/*.test.js` と `server/**/*.test.js` を実行する。既定は node 環境で、localStorage が必要なテストは先頭に `// @vitest-environment jsdom` を書く(現在は `saveData.test.js` だけ)。
 - プロパティベーステストには `fast-check` を使う。
+- `.jsx` のコンポーネントは、`vitest.config.js` の `esbuild.jsx: 'automatic'` で変換し、`react-dom/server` の `renderToStaticMarkup` で HTML にして検証する(`LifeformPanel.test.js`)。
 - `src/systems/noJapanese.test.js` は、`.js` / `.jsx` のコメントを除いたコード部分に日本語が混入していないか(UI 文言・エラーメッセージ・モックデータなど)を検査する。
 
 ## 責務の分け方

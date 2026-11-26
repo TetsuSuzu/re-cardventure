@@ -8,7 +8,7 @@ The request logic lives in a small module, `src/systems/illustrationService.js`,
 
 The Partner_Panel is split into two small components inside `LifeformPanel.jsx`: the existing panel (now `LifeformCard`, with an image and a heading) and a new `PartyList`. A thin default export combines them.
 
-> This design was written after the implementation (2026-11-26) from the code and the commits `6a6ab81` and `6353d53`, plus the uncommitted prompt reorder on the same branch.
+> This design was written after the implementation (2026-11-26) from the code and the commits `6a6ab81` and `6353d53` (merged by PR #10), plus the prompt reorder in a local working tree. The reordered prompt (Requirement 4.3) is not in `master` yet; `master` still builds the prompt in the first order.
 
 ## Architecture
 
@@ -139,7 +139,7 @@ The rendered panel contains the card image source and not `lifeform.avatarUrl`. 
 ## Testing Strategy
 
 - `src/systems/illustrationService.test.js` (7 tests): body fields, no chosen option, one request, stale response, fallback, invalid images, and a failing request.
-- `server/prompts.test.js` (11 tests): the fields, no chosen option, the 800-character cut, missing fields, content-filter words, the start of the prompt, the order, the exact documented prompt, empty parts, partial input, and the exact cut.
+- `server/prompts.test.js` (5 tests in `master`; 11 with the uncommitted prompt reorder): the fields, no chosen option, the 800-character cut, missing fields, content-filter words, the start of the prompt, the order, the exact documented prompt, empty parts, partial input, and the exact cut.
 - `src/systems/gameState.test.js` (2 added tests): the illustration is recorded in the log entry, and `null` is recorded when none arrived.
 - `src/components/LifeformPanel.test.js` (9 tests): image source, fallback icon, no card, heading, no heading, party list, active member excluded, no list for one member or no party, and no `undefined` in the output.
 - Counts of the whole suite: 75 tests after `6a6ab81`, 84 after `6353d53`, and 90 with the prompt reorder. `npm run build` succeeded each time.
