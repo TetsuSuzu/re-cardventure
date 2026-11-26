@@ -86,5 +86,9 @@
 - セーブ対象のフィールドを変えるときは `saveData.js` の `VERSION`(現在 3)を上げる。移行処理(マイグレーション)は持たず、`VERSION` が一致しない旧データは破棄される。引き継ぎたい場合は `loadGame` に移行処理を足す。
 - 表示名(属性・trait・ステージ・レアリティ・スキル既定名など)を足す・変えるときは `displayNames.js` を編集する。
 - 新しい属性・trait を足すときは、識別子の許可リストを `lifeformLogic.js`(`ELEMENT_IDS` / `TRAIT_IDS`)と `server/validators.js` の両方で更新し、`displayNames.js` に表示名も足す。
+- スマートフォン幅(360px)でも横スクロールを出さない。`.card--sm/md/lg` の `width` は変えず、画面側の CSS で並べ方を変えて収める。現在の対応は次のとおり。
+  - `EvolutionScene.css`: 600px 以下で進化前後のカードを縦並びにする(`.evolution-scene__cards` を `flex-direction: column`、矢印を 90 度回転)。
+  - `TownScene.css`: 640px 以下で手持ちの一覧(`.town-scene__party-list`)を 1 列にする。`.card--sm`(170px)は 3 列に収まらない。
+  - 並べ方を変えたら、360px・768px・1280px で横スクロールがないか確認する。
 - 変更後は `npm test` を実行する。
 - 新しい API を足すときは `server/routes/` に追加し、フォールバックと `apiClient.js` 側の呼び出しも揃える。

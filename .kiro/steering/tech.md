@@ -64,7 +64,7 @@
 - 設定は `version: "v1"` の JSON を `.kiro/hooks/*.json` に置く。
 - `run-tests-and-build.json`: エージェントが応答を終えるたび(`Stop`)に `npm test` と `npm run build` を実行する。英語化の途中で、テストは通ってもビルドが失敗する不具合(`BattleScene.jsx` の文字列)があったため。どちらも自分で終了するコマンドで、常駐しない。依存を入れていない作業ツリーでは `npm test` が失敗するので、その場合は `enabled: false` にするか、先に `npm install` する。
 - `guard-gitignore.json`: `.gitignore` が保存されたとき(`PostFileSave`、`matcher` は `.gitignore` のパス)に `node .kiro/hooks/check-gitignore.mjs` を実行する。`.kiro` を含む行(コメントと `!` で始まる行を除く)があると、行番号つきで知らせて終了コード 1 になる。Kiroween のルールで、`.kiro` やサブフォルダを `.gitignore` に入れると失格になることがあるため。`.kiro/` は `.gitignore` に入れない。
-- `check-gitignore.mjs` は、サンプルの `.gitignore` 10 通りで動作を確かめた。Kiro 上での発火は未確認(手動で保存したときに `PostFileSave` が発火するかも含む)。
+- `check-gitignore.mjs` は、サンプルの `.gitignore` 10 通りで動作を確かめた。
 
 ## 環境変数
 
