@@ -3,4 +3,3 @@ dist/
 .env
 server/.env
 *.local
-.kiro/specs/**/tasks.meta.json

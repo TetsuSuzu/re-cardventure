@@ -1,0 +1,728 @@
+{
+  "pbtResults": {
+    "12.2 `server/validators.test.js` に Property 7 のテストを書く": {
+      "status": "passed",
+      "lastRunTimestamp": 1795514633868
+    }
+  },
+  "executionHistory": {
+    "1.1 vitest と fast-check を導入する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335168
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512345425
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512736197
+      }
+    ],
+    "2.1 `src/systems/displayNames.js` を新設する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335234
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512742075
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512835716
+      }
+    ],
+    "2.2 `src/systems/displayNames.test.js` に Property 4 のテストを書く": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335313
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512847941
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513009272
+      }
+    ],
+    "3.1 `src/systems/lifeformLogic.js` を識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335357
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513014165
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513112771
+      }
+    ],
+    "3.2 `src/systems/lifeformLogic.test.js` に Property 1 と Property 2 のテストを書く": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335409
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513113454
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513354214
+      }
+    ],
+    "3.3 `src/systems/lifeformLogic.test.js` に Property 3 のテストを書く": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335467
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513354601
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513475463
+      }
+    ],
+    "4.1 `src/systems/cardGenerator.js` を識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335519
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513478685
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513558619
+      }
+    ],
+    "5.1 日本語の値で比較・参照している箇所を洗い出して修正する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335583
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513558811
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513605417
+      }
+    ],
+    "6.1 `src/systems/saveData.js` の `VERSION` を 3 に上げ、旧データを破棄する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335660
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513605605
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513630864
+      }
+    ],
+    "6.2 `src/systems/saveData.test.js`(先頭に `// @vitest-environment jsdom`)に Property 5 と Property 6 のテストを書く": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335742
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513631433
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513693924
+      }
+    ],
+    "7.1 `src/systems/battleEngine.js` のログを英語にする": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335818
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513694328
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513736727
+      }
+    ],
+    "7.2 `src/systems/mockData.js` を英語化し識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512335957
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513737313
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513799684
+      }
+    ],
+    "8. Checkpoint - 識別子化の確認": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336020
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513799864
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513848605
+      }
+    ],
+    "9.1 `CardViewer.jsx` と `LifeformPanel.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336082
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513848741
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513906278
+      }
+    ],
+    "9.2 `StoryText.jsx` と `ChoiceButtons.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336140
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513905755
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513966240
+      }
+    ],
+    "10.1 `TitleScene.jsx`、`EncounterScene.jsx`、`AdventureScene.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336222
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513966416
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514231336
+      }
+    ],
+    "10.2 `PartySelectScene.jsx`、`BattleScene.jsx`、`ResultScene.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336283
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514232014
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514282233
+      }
+    ],
+    "10.3 `EvolutionScene.jsx` と `TownScene.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336337
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514282336
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514329577
+      }
+    ],
+    "10.4 `MaintenanceScene.jsx`、`LoginScene.jsx`、`App.jsx` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336406
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514329693
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514441954
+      }
+    ],
+    "11.1 英語の長文に耐えるように CSS を調整する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336488
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514442243
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514524546
+      }
+    ],
+    "11.2 `index.html` を英語にする": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336554
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514524728
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514569706
+      }
+    ],
+    "12.1 `server/validators.js` を新設する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336622
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514569986
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514600628
+      }
+    ],
+    "12.2 `server/validators.test.js` に Property 7 のテストを書く": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336730
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514601112
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514645009
+      }
+    ],
+    "12.3 `server/prompts.js` を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336792
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514645676
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514696373
+      }
+    ],
+    "12.4 `server/mockData.js` を英語化し識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336851
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514696552
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514738247
+      }
+    ],
+    "12.5 `server/routes/` と `server/index.js` にサニタイズと英語のエラーメッセージを入れる": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336908
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514738397
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514805960
+      }
+    ],
+    "13.1 `src/systems/noJapanese.test.js` を新設する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512336971
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514806217
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515309448
+      }
+    ],
+    "14.1 `.kiro/steering/product.md` を更新する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512337029
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515309679
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515382151
+      }
+    ],
+    "14.2 `.kiro/steering/structure.md` を更新する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512337102
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515382777
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515436601
+      }
+    ],
+    "14.3 `.kiro/steering/tech.md` を更新する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512337157
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515437092
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515504773
+      }
+    ],
+    "15. Checkpoint - 全テストと日本語残存の確認": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512337220
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515505377
+      },
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515694387
+      }
+    ],
+    "16. モックモードでの通し確認(ユーザーが手動で実施)": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512337275
+      },
+      {
+        "executionId": "370e0f6c-d2a7-4854-af45-b01f82c3c991",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795520907094
+      }
+    ],
+    "1. テスト基盤を導入する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795512736269
+      }
+    ],
+    "2. 表示名テーブルを作成する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513009357
+      }
+    ],
+    "3. 生命体ロジックを識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513475548
+      }
+    ],
+    "4. カード生成を識別子化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513558696
+      }
+    ],
+    "5. 識別子化に伴う参照箇所を修正する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513605502
+      }
+    ],
+    "6. セーブデータを更新する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513694027
+      }
+    ],
+    "7. バトルログとモックデータを英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513799762
+      }
+    ],
+    "9. コンポーネントの文言と識別子対応": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795513966308
+      }
+    ],
+    "10. シーンの文言と識別子対応": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514442100
+      }
+    ],
+    "11. レイアウトとページメタデータ": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514569819
+      }
+    ],
+    "12. サーバー側を英語化する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795514806067
+      }
+    ],
+    "13. 日本語残存検出テスト": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515309558
+      }
+    ],
+    "14. steering ドキュメントを更新する": [
+      {
+        "executionId": "0af61006-5e31-4643-a2d5-0e75bcf3eeb9",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795515504874
+      }
+    ],
+    "17.1 LoginScene.css のロゴが枠に収まり中央に揃うようにする": [
+      {
+        "executionId": "9ca0f4b9-846a-4c6d-9bbe-4b0905906cd8",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795517701021
+      },
+      {
+        "executionId": "9ca0f4b9-846a-4c6d-9bbe-4b0905906cd8",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795517776451
+      }
+    ],
+    "17. ログイン画面のロゴのずれを修正する": [
+      {
+        "executionId": "9ca0f4b9-846a-4c6d-9bbe-4b0905906cd8",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795517776549
+      }
+    ],
+    "18.1 CardViewer のレアリティの星(★☆)を削除する": [
+      {
+        "executionId": "19bd2ed5-4f79-494a-91c7-7b20ea954097",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795518109618
+      },
+      {
+        "executionId": "19bd2ed5-4f79-494a-91c7-7b20ea954097",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795518167929
+      }
+    ],
+    "18. カードのレアリティの星表示を削除する": [
+      {
+        "executionId": "19bd2ed5-4f79-494a-91c7-7b20ea954097",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795518167989
+      }
+    ],
+    "19.1 LoginScene と TitleScene のロゴを 1 行にする": [
+      {
+        "executionId": "9f470f8f-7571-4e53-82b3-0139f65ca000",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795518926750
+      },
+      {
+        "executionId": "9f470f8f-7571-4e53-82b3-0139f65ca000",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519025600
+      }
+    ],
+    "19. ロゴ「Re:Cardventure」を 1 行にする": [
+      {
+        "executionId": "9f470f8f-7571-4e53-82b3-0139f65ca000",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519025661
+      }
+    ],
+    "20.1 相手の CPU カードを先に抽選し、パーティ選択画面に表示する": [
+      {
+        "executionId": "756b94ea-e23d-4d77-9f20-50565ded793a",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519779592
+      },
+      {
+        "executionId": "756b94ea-e23d-4d77-9f20-50565ded793a",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519856705
+      }
+    ],
+    "20.2 「表示した相手と実際に戦う相手が同じ」ことを確かめるテストを追加する": [
+      {
+        "executionId": "756b94ea-e23d-4d77-9f20-50565ded793a",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519857235
+      },
+      {
+        "executionId": "756b94ea-e23d-4d77-9f20-50565ded793a",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519951340
+      }
+    ],
+    "20. 道中バトルの相手をパーティ選択画面で先に見せる": [
+      {
+        "executionId": "756b94ea-e23d-4d77-9f20-50565ded793a",
+        "chatSessionId": "sess_010ea6dd-6444-43ba-be6a-f1dcd1990d9d",
+        "timestamp": 1795519951408
+      }
+    ]
+  }
+}
