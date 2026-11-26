@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep .kiro out of .gitignore",
+      "description": "The Kiroween rules say that listing /.kiro or its subfolders in .gitignore can disqualify a submission.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])\\.gitignore$",
+      "action": { "type": "command", "command": "node .kiro/hooks/check-gitignore.mjs" },
+      "timeout": 30
+    }
+  ]
+}

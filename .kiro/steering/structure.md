@@ -4,13 +4,15 @@
 
 ```
 /
-├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example
+├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example, LICENSE(MIT)
 ├─ dist/                 ビルド成果物(編集しない)
 ├─ docs/                 基本設計書.md, 詳細設計書.md (古い記述あり。コードが正)
 ├─ infra/schedule.yaml   ECS の稼働スケジュール(CloudFormation)
 ├─ .kiro/
 │   ├─ steering/         product.md, tech.md, structure.md(この文書)
-│   └─ specs/english-localization/  requirements.md, design.md, tasks.md, tasks.meta.json(Kiro のタスク実行記録), .config.kiro
+│   ├─ hooks/            Kiro の hook(run-tests-and-build.json, guard-gitignore.json, check-gitignore.mjs)
+│   └─ specs/            english-localization / image-generation-stable-core / adventure-illustration-and-partner-panel / party-select-opponent-preview
+│                        各フォルダに requirements.md, design.md, tasks.md, .config.kiro。tasks.meta.json(Kiro のタスク実行記録)は english-localization だけ
 ├─ server/               API サーバー(独立した package.json)
 │   ├─ index.js          Express 起動・CORS・ルート登録・/api/health
 │   ├─ bedrock.js        Bedrock 呼び出し(invokeText / invokeImage / extractJson)
