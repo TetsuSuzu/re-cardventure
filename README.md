@@ -1,97 +1,97 @@
 # Re:Cardventure
 
-> **「あなたの冒険が、世界に1枚だけのカードをつくる」**
+> **"Your adventure creates a card that exists only once in the world."**
 
-テキストアドベンチャー × トレーディングカードゲームを生成AIで融合させたWebゲームです。
-
----
-
-## ゲームの流れ
-
-最初からパートナー(AI生命体)がいて、一緒に冒険しながら育てていきます。冒険は「街」を拠点に、章ごとに繰り返します。
-
-1. **出会い** — 最初の相棒と出会い(レアリティは R / SR / SSR から抽選)、そのまま冒険に出発する
-2. **冒険** — 1章 = 4つのシーン。選択肢でパートナーの能力値が育つ
-3. **道中のバトル** — 2シーン目の後に、CPUと対戦する(負けても冒険は続く)
-4. **街に到着** — バトルに出した相棒が進化する(Hatchling → Juvenile → Adult → Perfect → Ultimate)。章のスコアが出る
-5. **街** — 次の冒険先を選んで、次の章へ。進行は自動でブラウザに保存される
-
-セーブがあるとタイトル画面に「Continue」が出て、街から再開できます。このとき「New Game」を選ぶと、確認のあとセーブを消して最初から始めます。セーブがないときのボタンは「Start Adventure」だけです。UI の文言はすべて英語です。
-
-- 手持ちは最大3体。街では新しい仲間と出会える(章ごとに1回)。手持ちが上限のときは手放す相棒を選ぶ
-- 道中のバトルは、手持ちが2体以上なら、相手のカード(Opponent)を見てから出す相棒を選んで始まる
-- レアリティ(R / SR / SSR)は出会いで決まり、変わらない。進化で上がるのは成長ステージ
-- 章が進むほど、CPUが強くなる
-- セーブデータはブラウザの `localStorage` に保存される(別の端末・ブラウザには引き継がれない)
-- API モードでは、冒険シーンの挿絵とカード画像も生成する。画像が作れなかったときは画像なしで続行し、カードは属性アイコンで表示する
-- `VITE_LOGIN_PASSWORD` を設定すると、最初にパスワード(合言葉)の入力画面が出る。照合はブラウザ側で行うため、簡易的なゲートにすぎない
-- API モードで `/api/health` に応答がないときは、メンテナンス画面(Retry ボタン付き)を出す
+A web game that fuses a text adventure with a trading card game, using generative AI.
 
 ---
 
-## 技術スタック
+## Game flow
 
-| 領域 | 技術 |
-|------|------|
-| フロントエンド | React 18 + Vite |
-| スタイリング | 通常の CSS(`.css` を import) + CSS変数 |
-| 状態管理 | useReducer + useContext |
-| バックエンド | Node.js + Express |
-| AI (テキスト) | Amazon Bedrock / Claude Haiku 4.5(`BEDROCK_TEXT_MODEL` で変更可) |
-| AI (画像) | Amazon Bedrock / Stable Image Core (us-west-2) |
-| テスト | Vitest + fast-check |
+You start with a partner (an AI lifeform) and raise it as you adventure together. The adventure is based in a "town" and repeats chapter by chapter.
+
+1. **Encounter** — Meet your first partner (its rarity is drawn from R / SR / SSR) and set out on the adventure right away
+2. **Adventure** — One chapter = 4 scenes. Your choices raise the partner's stats
+3. **Battle on the road** — After the 2nd scene, you battle a CPU opponent (the adventure continues even if you lose)
+4. **Arrive in town** — The partner you sent into battle evolves (Hatchling → Juvenile → Adult → Perfect → Ultimate). The chapter score is shown
+5. **Town** — Pick the next destination and go on to the next chapter. Progress is saved automatically in the browser
+
+When a save exists, the title screen shows "Continue", which resumes from the town. Choosing "New Game" at that point erases the save after a confirmation and starts over. When there is no save, the only button is "Start Adventure". All UI text is in English.
+
+- The party holds up to 3 partners. In town you can meet a new companion (once per chapter). When the party is full, you choose a partner to release
+- For the battle on the road, if the party has 2 or more partners, you see the opponent's card (Opponent) and then choose which partner to send out
+- Rarity (R / SR / SSR) is decided at the encounter and never changes. What rises through evolution is the growth stage
+- The further you progress through the chapters, the stronger the CPU gets
+- Save data is stored in the browser's `localStorage` (it is not carried over to other devices or browsers)
+- In API mode, illustrations for the adventure scenes and card images are also generated. If an image cannot be created, the game continues without it and the card shows an element icon
+- If `VITE_LOGIN_PASSWORD` is set, a password (passphrase) entry screen appears first. The check is done in the browser, so it is only a simple gate
+- In API mode, if `/api/health` does not respond, a maintenance screen (with a Retry button) is shown
 
 ---
 
-## セットアップ
+## Tech stack
 
-### フロントエンド
+| Area | Technology |
+|------|------------|
+| Frontend | React 18 + Vite |
+| Styling | Plain CSS (`.css` files imported) + CSS variables |
+| State management | useReducer + useContext |
+| Backend | Node.js + Express |
+| AI (text) | Amazon Bedrock / Claude Haiku 4.5 (changeable with `BEDROCK_TEXT_MODEL`) |
+| AI (image) | Amazon Bedrock / Stable Image Core (us-west-2) |
+| Tests | Vitest + fast-check |
+
+---
+
+## Setup
+
+### Frontend
 
 ```bash
 npm install
 npm run dev
 ```
 
-`http://localhost:5173` で起動します。`/api` へのリクエストは、`vite.config.js` の proxy が `http://localhost:3001` へ転送します。
+It starts at `http://localhost:5173`. Requests to `/api` are forwarded to `http://localhost:3001` by the proxy in `vite.config.js`.
 
-### バックエンド（Bedrock API連携時）
+### Backend (when using the Bedrock API)
 
 ```bash
 cd server
 npm install
-# server/.env を作成して AWS 認証情報を設定
+# Create server/.env and set the AWS credentials
 cp .env.example .env
 node index.js
 ```
 
-ルートで `npm run server` としても起動できます。API で動かすときは、ルートの `.env` で `VITE_USE_MOCK=false` にします。
+You can also start it with `npm run server` from the root. To run against the API, set `VITE_USE_MOCK=false` in the root `.env`.
 
-### モックモードで動かす（APIキー不要）
+### Run in mock mode (no API key needed)
 
-フロントエンドのみで動作します。`VITE_USE_MOCK` が `false` 以外(未設定を含む)のときはモックモードで、サーバーも AWS も要りません。API が失敗したときも、モックのデータで続行します。
+It works with the frontend only. When `VITE_USE_MOCK` is anything other than `false` (including unset), the game runs in mock mode and needs neither the server nor AWS. If the API fails, the game also continues with mock data.
 
-### テストとビルド
+### Tests and build
 
 ```bash
-npm test          # Vitest（src/ と server/ のテストをまとめて実行）
-npm run build     # dist/ に出力
+npm test          # Vitest (runs the tests under src/ and server/ together)
+npm run build     # Output to dist/
 ```
 
 ---
 
-## 環境変数
+## Environment variables
 
-### フロントエンド（`.env`）
+### Frontend (`.env`)
 
 ```
-VITE_USE_MOCK=true          # false 以外ならモックデータ使用（未設定でもモック）
-VITE_API_BASE_URL=http://localhost:3001   # 未設定なら相対パス（開発時は Vite の proxy 経由）
-VITE_LOGIN_PASSWORD=your_password_here    # 未設定ならログイン画面なし
+VITE_USE_MOCK=true          # Anything other than false uses mock data (mock when unset, too)
+VITE_API_BASE_URL=http://localhost:3001   # Relative path when unset (via the Vite proxy in development)
+VITE_LOGIN_PASSWORD=your_password_here    # No login screen when unset
 ```
 
-`VITE_` で始まる変数はビルド成果物に含まれるため、`VITE_LOGIN_PASSWORD` は機密になりません。
+Variables that start with `VITE_` are included in the build output, so `VITE_LOGIN_PASSWORD` is not confidential.
 
-### バックエンド（`server/.env`）
+### Backend (`server/.env`)
 
 ```
 AWS_ACCESS_KEY_ID=your_key
@@ -103,118 +103,118 @@ BEDROCK_IMAGE_REGION=us-west-2
 PORT=3001
 ```
 
-- `AWS_REGION` はテキスト生成用、`BEDROCK_IMAGE_REGION` は画像生成用です。
-- `FRONTEND_ORIGINS`(カンマ区切り)は、CORS で許可するフロントエンドのオリジンです。`.env.example` にはありません。`http://localhost:5173` と `http://127.0.0.1:5173` は、指定なしでも許可されます。
-- テキスト生成用のクライアントは `server/bedrock.js` の読み込み時に `AWS_REGION` を読みます。`server/.env` の読み込みより前なので、`server/.env` の `AWS_REGION` は反映されません。既定の `ap-northeast-1` 以外にするときは、OS の環境変数で渡してください(コードの読み取りによる説明で、実機では未検証です)。
+- `AWS_REGION` is for text generation, and `BEDROCK_IMAGE_REGION` is for image generation.
+- `FRONTEND_ORIGINS` (comma-separated) lists the frontend origins that CORS allows. It is not in `.env.example`. `http://localhost:5173` and `http://127.0.0.1:5173` are allowed even when it is not set.
+- The text generation client reads `AWS_REGION` when `server/bedrock.js` is loaded. That happens before `server/.env` is loaded, so `AWS_REGION` in `server/.env` is not applied. To use a region other than the default `ap-northeast-1`, pass it as an OS environment variable (this explanation comes from reading the code and has not been verified on a real machine).
 
 ---
 
-## AWSへのデプロイ構成
+## AWS deployment architecture
 
-本番環境では、フロントエンドとバックエンドを分けて AWS に配置します。
+In production, the frontend and backend are deployed to AWS separately.
 
-1. ブラウザーは AWS Amplify Hosting から React の画面を取得します。
-2. 画面からの API リクエストは CloudFront（HTTPS）を経由し、Application Load Balancer を経由して、ECS Fargate 上の Express API に届きます。
-3. Express API が Amazon Bedrock を呼び出し、結果をブラウザーへ返します。
+1. The browser fetches the React screens from AWS Amplify Hosting.
+2. API requests from the screens go through CloudFront (HTTPS) and an Application Load Balancer, and reach the Express API on ECS Fargate.
+3. The Express API calls Amazon Bedrock and returns the result to the browser.
 
-### アーキテクチャ概要
+### Architecture overview
 
 ```mermaid
 flowchart LR
-    user["ブラウザー"]
+    user["Browser"]
     gh["GitHub<br/>TetsuSuzu/re-cardventure"]
 
-    subgraph FE["フロントエンド配信"]
-        amp["AWS Amplify Hosting<br/>React / Vite の静的ファイル"]
+    subgraph FE["Frontend delivery"]
+        amp["AWS Amplify Hosting<br/>React / Vite static files"]
     end
 
-    subgraph API["API（ap-northeast-1）"]
-        cf["Amazon CloudFront<br/>HTTPS 終端・キャッシュなし"]
-        alb["Application Load Balancer<br/>HTTP 80（CloudFront からのみ許可）"]
-        subgraph ECS["ECS Fargate クラスター"]
-            task["Express API タスク<br/>ポート 3001 / 非 root"]
+    subgraph API["API (ap-northeast-1)"]
+        cf["Amazon CloudFront<br/>HTTPS termination, no caching"]
+        alb["Application Load Balancer<br/>HTTP 80 (allowed only from CloudFront)"]
+        subgraph ECS["ECS Fargate cluster"]
+            task["Express API task<br/>Port 3001 / non-root"]
         end
         ecr[("Amazon ECR<br/>re-cardventure-api")]
         logs[("CloudWatch Logs<br/>/ecs/re-cardventure-api")]
     end
 
-    bedrock["Amazon Bedrock<br/>Claude Haiku 4.5（推論プロファイル jp.）"]
-    bedrockImg["Amazon Bedrock（us-west-2）<br/>Stable Image Core"]
+    bedrock["Amazon Bedrock<br/>Claude Haiku 4.5 (inference profile jp.)"]
+    bedrockImg["Amazon Bedrock (us-west-2)<br/>Stable Image Core"]
 
-    gh -- "push で自動ビルド" --> amp
-    user -- "1. 画面を取得" --> amp
-    user -- "2. API 呼び出し（HTTPS）" --> cf
-    cf -- "3. オリジン" --> alb
-    alb -- "4. /api/health で死活監視・転送" --> task
-    ecr -. "イメージ取得（実行ロール）" .-> task
-    task -- "ログ出力（実行ロール）" --> logs
-    task -- "InvokeModel（タスクロール）" --> bedrock
-    task -- "InvokeModel（画像生成）" --> bedrockImg
+    gh -- "Automatic build on push" --> amp
+    user -- "1. Fetch the screens" --> amp
+    user -- "2. Call the API (HTTPS)" --> cf
+    cf -- "3. Origin" --> alb
+    alb -- "4. Health checks and forwarding via /api/health" --> task
+    ecr -. "Pull the image (execution role)" .-> task
+    task -- "Write logs (execution role)" --> logs
+    task -- "InvokeModel (task role)" --> bedrock
+    task -- "InvokeModel (image generation)" --> bedrockImg
 ```
 
-| 構成要素 | 役割 | 補足 |
-|----------|------|------|
-| GitHub | ソースの管理元 | `master` へ push すると Amplify が再ビルドして公開 |
-| AWS Amplify Hosting | React 画面の配信 | 本番用 `VITE_API_BASE_URL` に CloudFront の URL を設定 |
-| Amazon CloudFront | API の HTTPS 入口 | 独自ドメインなしで HTTPS を提供。キャッシュは無効、POST をそのまま転送 |
-| Application Load Balancer | 負荷分散とヘルスチェック | ターゲットグループのヘルスチェックは `/api/health` |
-| ECS Fargate | Express API の実行基盤 | サーバー管理不要。タスクは ALB からのポート 3001 のみ受け付け |
-| Amazon ECR | コンテナイメージの保管 | タグは上書き不可（IMMUTABLE）、push 時にスキャン |
-| CloudWatch Logs | アプリと実行ログの保管 | 保存期間 30 日 |
-| Amazon Bedrock | テキスト生成（Claude Haiku 4.5）と画像生成（Stable Image Core、us-west-2） | 認証はタスクロールで行い、アクセスキーは使わない |
+| Component | Role | Notes |
+|-----------|------|-------|
+| GitHub | Source repository | Pushing to `master` makes Amplify rebuild and publish |
+| AWS Amplify Hosting | Serves the React screens | Set the CloudFront URL as the production `VITE_API_BASE_URL` |
+| Amazon CloudFront | HTTPS entry point for the API | Provides HTTPS without a custom domain. Caching is disabled and POST requests are forwarded as-is |
+| Application Load Balancer | Load balancing and health checks | The target group health check is `/api/health` |
+| ECS Fargate | Runs the Express API | No server management. The task accepts only port 3001 from the ALB |
+| Amazon ECR | Stores the container images | Tags are immutable (IMMUTABLE), and images are scanned on push |
+| CloudWatch Logs | Stores application and execution logs | 30-day retention |
+| Amazon Bedrock | Text generation (Claude Haiku 4.5) and image generation (Stable Image Core, us-west-2) | Authentication uses the task role, and no access keys are used |
 
-**リクエストの流れ**: ブラウザーが Amplify から画面を読み込み、API を CloudFront へ送ります。CloudFront は ALB を経由して Fargate のタスクへ届け、タスクは Bedrock を呼び出してブラウザーへ結果を返します。
+**Request flow**: The browser loads the screens from Amplify and sends API requests to CloudFront. CloudFront reaches the Fargate task through the ALB, and the task calls Bedrock and returns the result to the browser.
 
-**IAM ロールは 2 つに分けています。** `re-cardventure-ecs-execution`（実行ロール）は ECR からの取得と CloudWatch Logs への出力だけに使います。`re-cardventure-ecs-task`（タスクロール）はアプリが呼び出す Bedrock の `InvokeModel` だけに許可します。
+**IAM roles are split in two.** `re-cardventure-ecs-execution` (the execution role) is used only to pull from ECR and write to CloudWatch Logs. `re-cardventure-ecs-task` (the task role) allows only the Bedrock `InvokeModel` that the application calls.
 
-**ネットワーク**: タスクは検証向けに公開サブネットに置き、パブリック IP を付与します。インバウンドは ALB の セキュリティグループからの 3001 番だけに制限するため、タスクへ直接アクセスすることはできません。本番運用では NAT Gateway とプライベートサブネットへの移行を検討してください（NAT Gateway は課金が発生します）。
+**Network**: For verification, the task is placed in a public subnet and given a public IP. Inbound traffic is restricted to port 3001 from the ALB's security group only, so the task cannot be accessed directly. For production operation, consider moving to a NAT Gateway and private subnets (a NAT Gateway incurs charges).
 
-**画像生成**: Stable Image Core（`stability.stable-image-core-v1:1`）を us-west-2 で呼び出します。東京リージョンにはこのモデルがないため、画像生成だけ環境変数 `BEDROCK_IMAGE_REGION` で別リージョンを指定します。このモデルは LEGACY で、2027-05-09 まで利用できます。ECS のタスクロールには、us-west-2 の対象モデルへの `bedrock:InvokeModel` が必要です。失敗時は画像なしで続行します（カードは属性アイコン表示）。
+**Image generation**: Stable Image Core (`stability.stable-image-core-v1:1`) is called in us-west-2. This model is not available in the Tokyo region, so only image generation uses a different region, set with the environment variable `BEDROCK_IMAGE_REGION`. This model is LEGACY and is available until 2027-05-09. The ECS task role needs `bedrock:InvokeModel` on the target model in us-west-2. On failure, the game continues without an image (the card shows an element icon).
 
-- **フロントエンド:** Vite でビルドした静的ファイル（`dist`）を Amplify Hosting で配信します。
-- **バックエンド:** `server/` の Express API をコンテナ化し、ECS Fargate で実行します。Application Load Balancer を通じて HTTPS で API を公開します。
-- **生成AI:** Express API から Amazon Bedrock を呼び出します。AWS 上では ECS タスクに IAM ロールを割り当て、Bedrock の呼び出し権限を付与します。
+- **Frontend:** The static files built with Vite (`dist`) are served by Amplify Hosting.
+- **Backend:** The Express API in `server/` is containerized and runs on ECS Fargate. The API is exposed over HTTPS through the Application Load Balancer.
+- **Generative AI:** The Express API calls Amazon Bedrock. On AWS, an IAM role is assigned to the ECS task and grants the permission to call Bedrock.
 
-ブラウザーから呼び出す API の URL は、環境変数 `VITE_API_BASE_URL` で指定します(Amplify の環境変数にも設定します)。未設定のときは相対パスで呼び出します。`vite.config.js` の `/api` proxy はローカル開発用であり、本番環境では使用されません。
+The URL of the API that the browser calls is specified with the environment variable `VITE_API_BASE_URL` (also set it in the Amplify environment variables). When it is not set, the API is called with a relative path. The `/api` proxy in `vite.config.js` is for local development and is not used in production.
 
-CORS は、`http://localhost:5173`、`http://127.0.0.1:5173`、環境変数 `FRONTEND_ORIGINS`(カンマ区切り)に入れたオリジンだけを許可します。本番では、Amplify の URL を ECS タスクの `FRONTEND_ORIGINS` に設定してください。
+CORS allows only `http://localhost:5173`, `http://127.0.0.1:5173`, and the origins listed in the environment variable `FRONTEND_ORIGINS` (comma-separated). In production, set the Amplify URL in `FRONTEND_ORIGINS` of the ECS task.
 
-### 稼働スケジュール
+### Operating schedule
 
-API の費用を抑えるため、ECS を平日 9:00〜21:00（JST）だけ動かします。定義は `infra/schedule.yaml`（CloudFormation）です。
+To keep API costs down, ECS runs only on weekdays from 9:00 to 21:00 (JST). It is defined in `infra/schedule.yaml` (CloudFormation).
 
-- 毎日 21:00 に、EventBridge Scheduler が ECS サービスの `DesiredCount` を 0 にします。
-- 毎日 9:00 に、Lambda が土日と祝日（内閣府の祝日 CSV で判定）を除いて `DesiredCount` を 1 にします。祝日の取得に失敗したときは、起動を優先します。
-- ALB・CloudFront・Amplify は止めません。API が止まっている間は、フロントが `/api/health` の確認に失敗して、メンテナンス画面を表示します。
-- パラメーター `ClusterName`(既定 `re-cardventure`)と `ServiceName`(既定 `re-cardventure-api`)で、対象のサービスを指定します。
+- Every day at 21:00, EventBridge Scheduler sets the ECS service's `DesiredCount` to 0.
+- Every day at 9:00, a Lambda function sets `DesiredCount` to 1, except on weekends and holidays (determined with the Cabinet Office holiday CSV). If fetching the holidays fails, starting up takes priority.
+- The ALB, CloudFront, and Amplify are not stopped. While the API is stopped, the frontend fails the `/api/health` check and shows the maintenance screen.
+- The parameters `ClusterName` (default `re-cardventure`) and `ServiceName` (default `re-cardventure-api`) specify the target service.
 
-### 認証情報の取り扱い
+### Handling credentials
 
-- Bedrock 用の AWS 認証は、長期のアクセスキーをアプリに埋め込まず、ECS タスクの IAM ロールを使用します。
-- Bedrock 以外のサービスが発行する API キーを利用する場合は、Express API からのみ使用し、AWS Secrets Manager などで管理します。
-- API キーや AWS 認証情報を React のコード、ブラウザーへ配信される環境変数（`VITE_` で始まる変数）、Git リポジトリに含めないでください。
-- 本番公開前に、API の認証、呼び出し回数・利用量の制限、Bedrock の予算管理も検討してください。
+- For AWS authentication to Bedrock, do not embed long-term access keys in the app; use the ECS task's IAM role.
+- If you use an API key issued by a service other than Bedrock, use it only from the Express API and manage it with AWS Secrets Manager or similar.
+- Do not include API keys or AWS credentials in React code, in environment variables delivered to the browser (variables that start with `VITE_`), or in the Git repository.
+- Before going public, also consider API authentication, limits on call counts and usage, and Bedrock budget management.
 
-AWS アカウントを利用する前に、Bedrock の利用許可、利用可能なモデルとリージョン、IAM ロールの設定可否、予算上限を AWS 管理者に確認してください。
-
----
-
-## ドキュメント
-
-- [基本設計書](./docs/基本設計書.md)
-- [詳細設計書](./docs/詳細設計書.md)
-- [`.kiro/steering/`](./.kiro/steering/): プロダクト概要・技術スタック・フォルダ構成。現在のコードに合わせてある
-- [`.kiro/specs/`](./.kiro/specs/): 機能ごとの要件・設計・タスク
-- [`infra/schedule.yaml`](./infra/schedule.yaml): ECS の稼働スケジュール
-
-基本設計書と詳細設計書には、実装と食い違う古い記述が残っています。食い違うときは、コード(`src/systems/` と `server/`)と `.kiro/steering/` を正としてください。
+Before using an AWS account, check with your AWS administrator about permission to use Bedrock, the available models and regions, whether IAM roles can be configured, and the budget limit.
 
 ---
 
-## 開発フェーズ
+## Documentation
 
-- [x] フェーズ1: 基本設計書・詳細設計書作成
-- [x] フェーズ2: モックデータでMVP実装
-- [x] フェーズ3: Bedrock API連携（テキスト生成）
-- [x] フェーズ4: Bedrock API連携（画像生成）
-- [ ] フェーズ5: UI/UX改善・バランス調整
+- [Basic design](./docs/基本設計書.md)
+- [Detailed design](./docs/詳細設計書.md)
+- [`.kiro/steering/`](./.kiro/steering/): Product overview, tech stack, and folder structure. Kept in line with the current code
+- [`.kiro/specs/`](./.kiro/specs/): Requirements, design, and tasks for each feature
+- [`infra/schedule.yaml`](./infra/schedule.yaml): The ECS operating schedule
+
+The basic design and detailed design documents still contain old descriptions that differ from the implementation. When they differ, treat the code (`src/systems/` and `server/`) and `.kiro/steering/` as the source of truth.
+
+---
+
+## Development phases
+
+- [x] Phase 1: Write the basic design and detailed design documents
+- [x] Phase 2: Implement the MVP with mock data
+- [x] Phase 3: Bedrock API integration (text generation)
+- [x] Phase 4: Bedrock API integration (image generation)
+- [ ] Phase 5: UI/UX improvements and balance tuning
