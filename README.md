@@ -10,19 +10,22 @@
 
 最初からパートナー(AI生命体)がいて、一緒に冒険しながら育てていきます。冒険は「街」を拠点に、章ごとに繰り返します。
 
-1. **出会い** — 最初の相棒(R)と出会い、そのまま冒険に出発する
+1. **出会い** — 最初の相棒と出会い(レアリティは R / SR / SSR から抽選)、そのまま冒険に出発する
 2. **冒険** — 1章 = 4つのシーン。選択肢でパートナーの能力値が育つ
 3. **道中のバトル** — 2シーン目の後に、CPUと対戦する(負けても冒険は続く)
-4. **街に到着** — バトルに出した相棒が進化する(幼年期 → 成長期 → 成熟期 → 完全体 → 究極体)。章のスコアが出る
+4. **街に到着** — バトルに出した相棒が進化する(Hatchling → Juvenile → Adult → Perfect → Ultimate)。章のスコアが出る
 5. **街** — 次の冒険先を選んで、次の章へ。進行は自動でブラウザに保存される
 
-タイトル画面の「続きから」で、街から再開できます。
+セーブがあるとタイトル画面に「Continue」が出て、街から再開できます。このとき「New Game」を選ぶと、確認のあとセーブを消して最初から始めます。セーブがないときのボタンは「Start Adventure」だけです。UI の文言はすべて英語です。
 
 - 手持ちは最大3体。街では新しい仲間と出会える(章ごとに1回)。手持ちが上限のときは手放す相棒を選ぶ
-- 道中のバトルは、手持ちが2体以上なら出す相棒を選んでから始まる
+- 道中のバトルは、手持ちが2体以上なら、相手のカード(Opponent)を見てから出す相棒を選んで始まる
 - レアリティ(R / SR / SSR)は出会いで決まり、変わらない。進化で上がるのは成長ステージ
 - 章が進むほど、CPUが強くなる
 - セーブデータはブラウザの `localStorage` に保存される(別の端末・ブラウザには引き継がれない)
+- API モードでは、冒険シーンの挿絵とカード画像も生成する。画像が作れなかったときは画像なしで続行し、カードは属性アイコンで表示する
+- `VITE_LOGIN_PASSWORD` を設定すると、最初にパスワード(合言葉)の入力画面が出る。照合はブラウザ側で行うため、簡易的なゲートにすぎない
+- API モードで `/api/health` に応答がないときは、メンテナンス画面(Retry ボタン付き)を出す
 
 ---
 
@@ -31,11 +34,12 @@
 | 領域 | 技術 |
 |------|------|
 | フロントエンド | React 18 + Vite |
-| スタイリング | CSS Modules + CSS変数 |
+| スタイリング | 通常の CSS(`.css` を import) + CSS変数 |
 | 状態管理 | useReducer + useContext |
 | バックエンド | Node.js + Express |
-| AI (テキスト) | Amazon Bedrock / Claude 3.5 Sonnet |
+| AI (テキスト) | Amazon Bedrock / Claude Haiku 4.5(`BEDROCK_TEXT_MODEL` で変更可) |
 | AI (画像) | Amazon Bedrock / Stable Image Core (us-west-2) |
+| テスト | Vitest + fast-check |
 
 ---
 
@@ -48,7 +52,7 @@ npm install
 npm run dev
 ```
 
-`http://localhost:5173` で起動します。
+`http://localhost:5173` で起動します。`/api` へのリクエストは、`vite.config.js` の proxy が `http://localhost:3001` へ転送します。
 
 ### バックエンド（Bedrock API連携時）
 
@@ -60,9 +64,18 @@ cp .env.example .env
 node index.js
 ```
 
+ルートで `npm run server` としても起動できます。API で動かすときは、ルートの `.env` で `VITE_USE_MOCK=false` にします。
+
 ### モックモードで動かす（APIキー不要）
 
-フロントエンドのみで動作します。`VITE_USE_MOCK=true`（デフォルト）のままでOKです。
+フロントエンドのみで動作します。`VITE_USE_MOCK` が `false` 以外(未設定を含む)のときはモックモードで、サーバーも AWS も要りません。API が失敗したときも、モックのデータで続行します。
+
+### テストとビルド
+
+```bash
+npm test          # Vitest（src/ と server/ のテストをまとめて実行）
+npm run build     # dist/ に出力
+```
 
 ---
 
@@ -71,9 +84,12 @@ node index.js
 ### フロントエンド（`.env`）
 
 ```
-VITE_USE_MOCK=true          # true でモックデータ使用
-VITE_API_BASE_URL=http://localhost:3001
+VITE_USE_MOCK=true          # false 以外ならモックデータ使用（未設定でもモック）
+VITE_API_BASE_URL=http://localhost:3001   # 未設定なら相対パス（開発時は Vite の proxy 経由）
+VITE_LOGIN_PASSWORD=your_password_here    # 未設定ならログイン画面なし
 ```
+
+`VITE_` で始まる変数はビルド成果物に含まれるため、`VITE_LOGIN_PASSWORD` は機密になりません。
 
 ### バックエンド（`server/.env`）
 
@@ -81,11 +97,15 @@ VITE_API_BASE_URL=http://localhost:3001
 AWS_ACCESS_KEY_ID=your_key
 AWS_SECRET_ACCESS_KEY=your_secret
 AWS_REGION=ap-northeast-1
-BEDROCK_TEXT_MODEL=anthropic.claude-3-5-sonnet-20241022-v2:0
+BEDROCK_TEXT_MODEL=jp.anthropic.claude-haiku-4-5-20251001-v1:0
 BEDROCK_IMAGE_MODEL=stability.stable-image-core-v1:1
 BEDROCK_IMAGE_REGION=us-west-2
 PORT=3001
 ```
+
+- `AWS_REGION` はテキスト生成用、`BEDROCK_IMAGE_REGION` は画像生成用です。
+- `FRONTEND_ORIGINS`(カンマ区切り)は、CORS で許可するフロントエンドのオリジンです。`.env.example` にはありません。`http://localhost:5173` と `http://127.0.0.1:5173` は、指定なしでも許可されます。
+- テキスト生成用のクライアントは `server/bedrock.js` の読み込み時に `AWS_REGION` を読みます。`server/.env` の読み込みより前なので、`server/.env` の `AWS_REGION` は反映されません。既定の `ap-northeast-1` 以外にするときは、OS の環境変数で渡してください(コードの読み取りによる説明で、実機では未検証です)。
 
 ---
 
@@ -119,6 +139,7 @@ flowchart LR
     end
 
     bedrock["Amazon Bedrock<br/>Claude Haiku 4.5（推論プロファイル jp.）"]
+    bedrockImg["Amazon Bedrock（us-west-2）<br/>Stable Image Core"]
 
     gh -- "push で自動ビルド" --> amp
     user -- "1. 画面を取得" --> amp
@@ -128,6 +149,7 @@ flowchart LR
     ecr -. "イメージ取得（実行ロール）" .-> task
     task -- "ログ出力（実行ロール）" --> logs
     task -- "InvokeModel（タスクロール）" --> bedrock
+    task -- "InvokeModel（画像生成）" --> bedrockImg
 ```
 
 | 構成要素 | 役割 | 補足 |
@@ -139,7 +161,7 @@ flowchart LR
 | ECS Fargate | Express API の実行基盤 | サーバー管理不要。タスクは ALB からのポート 3001 のみ受け付け |
 | Amazon ECR | コンテナイメージの保管 | タグは上書き不可（IMMUTABLE）、push 時にスキャン |
 | CloudWatch Logs | アプリと実行ログの保管 | 保存期間 30 日 |
-| Amazon Bedrock | テキスト生成（Claude Haiku 4.5） | 認証はタスクロールで行い、アクセスキーは使わない |
+| Amazon Bedrock | テキスト生成（Claude Haiku 4.5）と画像生成（Stable Image Core、us-west-2） | 認証はタスクロールで行い、アクセスキーは使わない |
 
 **リクエストの流れ**: ブラウザーが Amplify から画面を読み込み、API を CloudFront へ送ります。CloudFront は ALB を経由して Fargate のタスクへ届け、タスクは Bedrock を呼び出してブラウザーへ結果を返します。
 
@@ -153,7 +175,18 @@ flowchart LR
 - **バックエンド:** `server/` の Express API をコンテナ化し、ECS Fargate で実行します。Application Load Balancer を通じて HTTPS で API を公開します。
 - **生成AI:** Express API から Amazon Bedrock を呼び出します。AWS 上では ECS タスクに IAM ロールを割り当て、Bedrock の呼び出し権限を付与します。
 
-ブラウザーから呼び出す API の URL は、本番用の環境変数として設定します。`vite.config.js` の `/api` proxy はローカル開発用であり、本番環境では使用されません。現在の画面コードは API を相対パスで呼び出しているため、本番公開前に API の接続先設定と Express の CORS 許可オリジンを本番 URL に合わせる必要があります。
+ブラウザーから呼び出す API の URL は、環境変数 `VITE_API_BASE_URL` で指定します(Amplify の環境変数にも設定します)。未設定のときは相対パスで呼び出します。`vite.config.js` の `/api` proxy はローカル開発用であり、本番環境では使用されません。
+
+CORS は、`http://localhost:5173`、`http://127.0.0.1:5173`、環境変数 `FRONTEND_ORIGINS`(カンマ区切り)に入れたオリジンだけを許可します。本番では、Amplify の URL を ECS タスクの `FRONTEND_ORIGINS` に設定してください。
+
+### 稼働スケジュール
+
+API の費用を抑えるため、ECS を平日 9:00〜21:00（JST）だけ動かします。定義は `infra/schedule.yaml`（CloudFormation）です。
+
+- 毎日 21:00 に、EventBridge Scheduler が ECS サービスの `DesiredCount` を 0 にします。
+- 毎日 9:00 に、Lambda が土日と祝日（内閣府の祝日 CSV で判定）を除いて `DesiredCount` を 1 にします。祝日の取得に失敗したときは、起動を優先します。
+- ALB・CloudFront・Amplify は止めません。API が止まっている間は、フロントが `/api/health` の確認に失敗して、メンテナンス画面を表示します。
+- パラメーター `ClusterName`(既定 `re-cardventure`)と `ServiceName`(既定 `re-cardventure-api`)で、対象のサービスを指定します。
 
 ### 認証情報の取り扱い
 
@@ -170,7 +203,11 @@ AWS アカウントを利用する前に、Bedrock の利用許可、利用可�
 
 - [基本設計書](./docs/基本設計書.md)
 - [詳細設計書](./docs/詳細設計書.md)
-- [AWS構築手順書](./docs/構築手順書.md)
+- [`.kiro/steering/`](./.kiro/steering/): プロダクト概要・技術スタック・フォルダ構成。現在のコードに合わせてある
+- [`.kiro/specs/`](./.kiro/specs/): 機能ごとの要件・設計・タスク
+- [`infra/schedule.yaml`](./infra/schedule.yaml): ECS の稼働スケジュール
+
+基本設計書と詳細設計書には、実装と食い違う古い記述が残っています。食い違うときは、コード(`src/systems/` と `server/`)と `.kiro/steering/` を正としてください。
 
 ---
 
@@ -178,6 +215,6 @@ AWS アカウントを利用する前に、Bedrock の利用許可、利用可�
 
 - [x] フェーズ1: 基本設計書・詳細設計書作成
 - [x] フェーズ2: モックデータでMVP実装
-- [ ] フェーズ3: Bedrock API連携（テキスト生成）
-- [ ] フェーズ4: Bedrock API連携（画像生成）
+- [x] フェーズ3: Bedrock API連携（テキスト生成）
+- [x] フェーズ4: Bedrock API連携（画像生成）
 - [ ] フェーズ5: UI/UX改善・バランス調整
