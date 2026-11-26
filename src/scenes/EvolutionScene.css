@@ -139,9 +139,9 @@
   cursor: default;
 }
 
-/* 狭い画面: 進化前を小さく */
+/* 狭い画面: 進化前後のカードを縦に並べる(カード枠の幅は変えない。横並びだと 360px に収まらない) */
 @media (max-width: 600px) {
-  .evolution-scene__cards { gap: 8px; }
-  .evolution-scene__before .card--sm { width: 110px; }
+  .evolution-scene__cards { flex-direction: column; gap: 8px; min-height: 0; }
+  .evolution-scene__arrow { transform: rotate(90deg); }
   .evolution-scene__after-placeholder { width: 200px; height: 280px; }
 }

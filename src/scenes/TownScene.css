@@ -133,6 +133,10 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* 狭い画面: カード枠(170px)が 3 列に収まらないので 1 列に積む */
+@media (max-width: 640px) {
+  .town-scene__party-list { grid-template-columns: minmax(0, 1fr); }
+}
 .town-scene__member {
   display: flex;
   flex-direction: column;
