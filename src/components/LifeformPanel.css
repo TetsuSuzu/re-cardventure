@@ -135,3 +135,57 @@
   color: var(--color-text);
   text-align: right;
 }
+
+/* 見出し: 次のバトルに出す相棒 */
+.lifeform-panel__heading {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-glow);
+}
+
+/* 手持ちのほかの相棒(パネルの下の小さな一覧) */
+.lifeform-party {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.lifeform-party__heading {
+  margin-bottom: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-sub);
+}
+
+.lifeform-party__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lifeform-party__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--color-text);
+}
+
+.lifeform-party__icon {
+  flex-shrink: 0;
+}
+
+/* 長い名前は 1 行に収めて省略する(パネルの幅を超えない) */
+.lifeform-party__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
