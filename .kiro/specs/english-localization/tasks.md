@@ -2,261 +2,261 @@
 
 ## Overview
 
-実装言語は既存コードと同じ JavaScript(`.js` / `.jsx`)。順序は次のとおり。
+The implementation language is JavaScript (`.js` / `.jsx`), the same as the existing code. The order is as follows.
 
-1. テスト基盤(vitest / fast-check)を導入する。
-2. 識別子化(`displayNames.js`、`determineElement`、`STAGES`、`CHOICE_EFFECTS`、`saveData` の `VERSION`)を行う。
-3. シーン・コンポーネントの文言を置換する。
-4. サーバー側(prompts、サニタイズ、モック、ルート)を英語化する。
-5. 日本語残存検出テスト、steering 更新、モックモードでの通し確認を行う。
+1. Introduce the test infrastructure (vitest / fast-check).
+2. Convert to identifiers (`displayNames.js`, `determineElement`, `STAGES`, `CHOICE_EFFECTS`, and `VERSION` of `saveData`).
+3. Replace the text in scenes and components.
+4. Translate the server side (prompts, sanitizing, mocks, routes) into English.
+5. Do the leftover-Japanese detection test, the steering update, and an end-to-end check in mock mode.
 
-ゲームのルール・計算式は変更しない。コード中のコメントは日本語のまま残す。
+The game rules and formulas are not changed. Comments in the code are left in Japanese. (This was the policy at the time. The comments in the code were translated to English later.)
 
-Property 1〜7 のテストは要件 14.4 で必須とされているため、`*`(任意)は付けない。
+The tests for Properties 1 to 7 are required by requirement 14.4, so they are not marked with `*` (optional).
 
 ## Tasks
 
-- [x] 1. テスト基盤を導入する
-  - [x] 1.1 vitest と fast-check を導入する
-    - ルート `package.json` の `devDependencies` に `vitest`、`fast-check`、`jsdom` を追加する(`npm install` で `package-lock.json` も更新する)。
-    - `scripts` に `"test": "vitest run"` を追加する。既存の `dev` / `build` / `preview` / `server` は変更しない。
-    - ルートに `vitest.config.js` を新設する。既定 `environment` は `'node'`。`localStorage` が必要なテストはファイル先頭の `// @vitest-environment jsdom` で切り替える。`vite.config.js` には `test` セクションを足さない。
+- [x] 1. Introduce the test infrastructure
+  - [x] 1.1 Introduce vitest and fast-check
+    - Add `vitest`, `fast-check`, and `jsdom` to `devDependencies` in the root `package.json` (also update `package-lock.json` with `npm install`).
+    - Add `"test": "vitest run"` to `scripts`. The existing `dev` / `build` / `preview` / `server` are not changed.
+    - Create `vitest.config.js` at the root. The default `environment` is `'node'`. A test that needs `localStorage` switches with `// @vitest-environment jsdom` at the top of the file. Do not add a `test` section to `vite.config.js`.
     - _Requirements: 14.1, 14.2, 14.3, 14.9_
 
-- [x] 2. 表示名テーブルを作成する
-  - [x] 2.1 `src/systems/displayNames.js` を新設する
-    - `ELEMENT_NAMES`、`ELEMENT_ICONS`、`ELEMENT_COLORS`、`STAGE_NAMES`(Hatchling / Juvenile / Adult / Perfect / Ultimate)、`TRAIT_NAMES`(`lone` を含む 7 種)、`RARITY_NAMES`、`SKILL_DEFAULTS` を識別子キーで定義する。
-    - `getDisplayName(category, id)` を実装する。未知の id、`null`、`undefined`、不正なカテゴリでは例外を投げず、id を文字列化して返す。
-    - 第二言語を並列テーブルとして足せる構造にする。
+- [x] 2. Create the display name table
+  - [x] 2.1 Create `src/systems/displayNames.js`
+    - Define `ELEMENT_NAMES`, `ELEMENT_ICONS`, `ELEMENT_COLORS`, `STAGE_NAMES` (Hatchling / Juvenile / Adult / Perfect / Ultimate), `TRAIT_NAMES` (7 kinds including `lone`), `RARITY_NAMES`, and `SKILL_DEFAULTS` with identifier keys.
+    - Implement `getDisplayName(category, id)`. For an unknown id, `null`, `undefined`, or an invalid category, it does not throw an exception and returns the id converted to a string.
+    - Make the structure such that a second language can be added as a parallel table.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 7.4_
 
-  - [x] 2.2 `src/systems/displayNames.test.js` に Property 4 のテストを書く
-    - **Property 4: 表示名ルックアップは常に非空の英語文字列を返す**
-    - fast-check で定義済み識別子と任意の文字列を生成し、結果が非空で日本語文字(U+3040–U+30FF、U+4E00–U+9FFF、U+3000–U+303F)を含まないことを確認する。未知の識別子では識別子自体が返ることも確認する。`numRuns` は 100 以上。
-    - 具体例として各カテゴリの既知 ID と未知 ID のユニットテストも書く。
+  - [x] 2.2 Write the test for Property 4 in `src/systems/displayNames.test.js`
+    - **Property 4: A display name lookup always returns a non-empty English string**
+    - With fast-check, generate defined identifiers and arbitrary strings, and check that the result is non-empty and contains no Japanese characters (U+3040–U+30FF, U+4E00–U+9FFF, U+3000–U+303F). Also check that the identifier itself is returned for an unknown identifier. `numRuns` is 100 or more.
+    - Also write unit tests with concrete examples of known IDs and unknown IDs for each category.
     - **Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 12.6, 14.6**
 
-- [x] 3. 生命体ロジックを識別子化する
-  - [x] 3.1 `src/systems/lifeformLogic.js` を識別子化する
-    - `CHOICE_EFFECTS` の `trait` を Trait_Id(`brave` / `wise` / `swift` / `bond` / `cautious` / `wild`)にする。
-    - `determineElement` の戻り値を Element_Id(`fire` / `water` / `wind` / `earth` / `light` / `dark`)にする。判定順序と閾値は変更しない。
-    - `buildAdventureSummary` が組み立てる文を英語にする。
-    - 定数 `ELEMENT_IDS`、`TRAIT_IDS` をエクスポートする(テストで使用)。
+- [x] 3. Convert the lifeform logic to identifiers
+  - [x] 3.1 Convert `src/systems/lifeformLogic.js` to identifiers
+    - Make the `trait` of `CHOICE_EFFECTS` a Trait_Id (`brave` / `wise` / `swift` / `bond` / `cautious` / `wild`).
+    - Make the return value of `determineElement` an Element_Id (`fire` / `water` / `wind` / `earth` / `light` / `dark`). The decision order and thresholds are not changed.
+    - Make the sentences that `buildAdventureSummary` assembles English.
+    - Export the constants `ELEMENT_IDS` and `TRAIT_IDS` (used by the tests).
     - _Requirements: 4.1, 4.3, 4.5, 4.6, 4.7_
 
-  - [x] 3.2 `src/systems/lifeformLogic.test.js` に Property 1 と Property 2 のテストを書く
-    - **Property 1: determineElement は常に有効な Element_Id を返す**(stats 各 10〜100)。
-    - **Property 2: determineElement の判定順序は変更前と同値である**。変更前の判定規則を英語識別子に 1:1 で対応させたリファレンス実装をテストファイル内に置いて比較する。
-    - 境界値(power・speed ≥70、wisdom・bond ≥70、合計 <200、各 stat が最大)のユニットテストも書く。
+  - [x] 3.2 Write the tests for Property 1 and Property 2 in `src/systems/lifeformLogic.test.js`
+    - **Property 1: determineElement always returns a valid Element_Id** (each stat 10 to 100).
+    - **Property 2: The decision order of determineElement is equivalent to before the change**. Put a reference implementation that maps the decision rules before the change 1:1 onto English identifiers inside the test file and compare against it.
+    - Also write unit tests for the boundary values (power and speed ≥70, wisdom and bond ≥70, total <200, each stat being the maximum).
     - **Validates: Requirements 4.1, 4.5, 4.6, 14.5**
 
-  - [x] 3.3 `src/systems/lifeformLogic.test.js` に Property 3 のテストを書く
-    - **Property 3: applyChoice は Trait_Id をゲームの Trait_Id 集合からのみ追加する**
-    - 追加される trait は高々 1 つで、`TRAIT_IDS` の要素であり、総数は 5 を超えず重複しないことを確認する。
-    - 各 choiceType を 1 回ずつ適用するユニットテストと、5 件到達時に増えないことの確認も書く。
+  - [x] 3.3 Write the test for Property 3 in `src/systems/lifeformLogic.test.js`
+    - **Property 3: applyChoice adds a Trait_Id only from the set of the game's Trait_Ids**
+    - Check that at most 1 trait is added, that it is an element of `TRAIT_IDS`, and that the total does not exceed 5 and has no duplicates.
+    - Also write a unit test that applies each choiceType once, and a check that it does not increase when 5 are reached.
     - **Validates: Requirements 4.3**
 
-- [x] 4. カード生成を識別子化する
-  - [x] 4.1 `src/systems/cardGenerator.js` を識別子化する
-    - `STAGES` を `{ id, mul }`(`hatchling` / `juvenile` / `adult` / `perfect` / `ultimate`)にする。倍率は変更しない。
-    - `refreshCard` が表示名を持たないようにする。または `getDisplayName('stage', id)` で解決する。方針は design.md に従い、呼び出し側で解決する形を優先する。
-    - `SKILL_MAP` を effect の対応表だけにし、名前と説明は `SKILL_DEFAULTS` を参照する。AI 生成のスキル文は、effect が同じ間だけ使う既存ルールを維持する。
-    - `traitPrefix` の既定値を `'lone'` にする。`createPartnerCard` の `flavorText` 初期値を英語にする。
-    - ステータス式、ステージ倍率、レアリティ倍率は変更しない。
+- [x] 4. Convert the card generation to identifiers
+  - [x] 4.1 Convert `src/systems/cardGenerator.js` to identifiers
+    - Make `STAGES` `{ id, mul }` (`hatchling` / `juvenile` / `adult` / `perfect` / `ultimate`). The multipliers are not changed.
+    - Make `refreshCard` not hold a display name, or resolve it with `getDisplayName('stage', id)`. Following design.md, prefer the form in which the caller resolves it.
+    - Make `SKILL_MAP` only a correspondence table of effects, and have the names and descriptions refer to `SKILL_DEFAULTS`. Keep the existing rule that an AI-generated skill text is used only while the effect is the same.
+    - Make the default value of `traitPrefix` `'lone'`. Make the initial value of `flavorText` in `createPartnerCard` English.
+    - The stat formulas, the stage multipliers, and the rarity multipliers are not changed.
     - _Requirements: 4.2, 4.3, 4.6, 4.7, 5.5, 5.6, 8.8_
 
-- [x] 5. 識別子化に伴う参照箇所を修正する
-  - [x] 5.1 日本語の値で比較・参照している箇所を洗い出して修正する
-    - `rg` で `src/systems/gameState.js`、`cardService.js`、`apiClient.js` などの日本語文字列の比較・分岐・ログを検索し、識別子による比較に直す(`stageName` 参照、`'幼年期'` 等の既定値、属性比較など)。
-    - `gameState.js` の reducer・定数(`TOTAL_SCENES`、`BATTLE_AT_SCENE`、`pickCpuCard`)の挙動は変更しない。
-    - ユーザー向け文言(フォールバックメッセージ等)があれば英語にする。
+- [x] 5. Fix the places that refer to the identifier conversion
+  - [x] 5.1 Find and fix the places that compare or refer by a Japanese value
+    - With `rg`, search `src/systems/gameState.js`, `cardService.js`, `apiClient.js`, and others for comparisons, branches, and logs on Japanese strings, and change them to comparisons by identifiers (references to `stageName`, defaults such as the Japanese hatchling stage name, element comparisons, and so on).
+    - The behavior of the reducer and the constants (`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`) in `gameState.js` is not changed.
+    - If there is any user-facing text (a fallback message and the like), make it English.
     - _Requirements: 4.7, 9.3, 1.3_
 
-- [x] 6. セーブデータを更新する
-  - [x] 6.1 `src/systems/saveData.js` の `VERSION` を 3 に上げ、旧データを破棄する
-    - `migrateV1` を削除する。`loadGame` は `data.version !== VERSION` またはパース失敗で例外なく `null` を返す。
-    - 保存容量超過時に画像 URL を落として再試行する既存の処理は維持する。
+- [x] 6. Update the save data
+  - [x] 6.1 Raise `VERSION` in `src/systems/saveData.js` to 3 and discard old data
+    - Delete `migrateV1`. `loadGame` returns `null` without an exception when `data.version !== VERSION` or when parsing fails.
+    - Keep the existing handling that drops image URLs and retries when the storage capacity is exceeded.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
 
-  - [x] 6.2 `src/systems/saveData.test.js`(先頭に `// @vitest-environment jsdom`)に Property 5 と Property 6 のテストを書く
-    - **Property 5: Save_Data の往復は game state を保存する**。party(1〜3 件)、`activeIndex`、`chaptersCleared`、`wins`、`score` を生成し、`saveGame` → `loadGame` で等しいことを確認する。各実行前に `localStorage.clear()` する。
-    - **Property 6: 壊れた Save_Data や旧バージョンの読み込みは必ず null になる**。非 JSON 文字列と version が異なる JSON を生成する。`version: 1` と `version: 2` の具体例も書く。
+  - [x] 6.2 Write the tests for Property 5 and Property 6 in `src/systems/saveData.test.js` (with `// @vitest-environment jsdom` at the top)
+    - **Property 5: A Save_Data round trip preserves the game state**. Generate party (1 to 3 entries), `activeIndex`, `chaptersCleared`, `wins`, and `score`, and check that they are equal after `saveGame` → `loadGame`. Run `localStorage.clear()` before each run.
+    - **Property 6: Loading broken Save_Data or an old version always gives null**. Generate non-JSON strings and JSON with a different version. Also write concrete examples of `version: 1` and `version: 2`.
     - **Validates: Requirements 6.2, 6.3, 6.7, 14.3, 14.7**
 
-- [x] 7. バトルログとモックデータを英語化する
-  - [x] 7.1 `src/systems/battleEngine.js` のログを英語にする
-    - 先攻、通常攻撃、スキル使用、撃破、スキル残数なしの各ログを design.md のテンプレートで英語にする。
-    - ダメージ計算、`tickBuffs`、勝敗判定など数値ロジックは変更しない。バフの既知の不具合も直さない。
+- [x] 7. Translate the battle log and the mock data into English
+  - [x] 7.1 Make the log of `src/systems/battleEngine.js` English
+    - Make the logs for the first move, the normal attack, the skill use, the defeat, and no skill uses left English with the templates in design.md.
+    - The numeric logic such as the damage calculation, `tickBuffs`, and the win/loss decision is not changed. The known buff defects are not fixed either.
     - _Requirements: 3.1, 3.2, 3.3, 4.6_
 
-  - [x] 7.2 `src/systems/mockData.js` を英語化し識別子化する
-    - 生命体の名前・外見、シーンのタイトル・本文・選択肢 3 つ、CPU カード、スキル文を英語にする。
-    - CPU カード名は「Ironwall Golem」「Windblade Sylph」「Freya, the Flame Empress」とする。`element` は `earth` / `wind` / `fire` にする。
-    - シーン選択肢の `type` は変更しない。
+  - [x] 7.2 Translate `src/systems/mockData.js` into English and convert it to identifiers
+    - Make the lifeform names and appearances, the scene titles, bodies, and 3 choices, the CPU cards, and the skill text English.
+    - The CPU card names are "Ironwall Golem", "Windblade Sylph", and "Freya, the Flame Empress". Make `element` `earth` / `wind` / `fire`.
+    - The `type` of the scene choices is not changed.
     - _Requirements: 7.1, 7.3, 7.5, 7.6_
 
-- [x] 8. Checkpoint - 識別子化の確認
-  - `npm test` を実行して全テストが通ることを確認する。通らない場合や疑問がある場合はユーザーに確認する。
+- [x] 8. Checkpoint - Check the identifier conversion
+  - Run `npm test` and confirm that all tests pass. If they do not pass or there is any doubt, ask the user.
 
-- [x] 9. コンポーネントの文言と識別子対応
-  - [x] 9.1 `CardViewer.jsx` と `LifeformPanel.jsx` を英語化する
-    - 重複している `ELEMENT_ICONS` / `ELEMENT_COLORS` を `displayNames.js` からの import に置き換える。
-    - 属性、ステージ、trait、レアリティ、スキルの表示は `getDisplayName` / `SKILL_DEFAULTS` から取得する。
-    - `data-element` の値が識別子になるため、`LifeformPanel.css` と `CardViewer.css` の `[data-element='炎']` 等のセレクタを識別子に直す。
-    - すべてのラベル、ボタン、ツールチップを英語にする。
+- [x] 9. Component text and identifier handling
+  - [x] 9.1 Translate `CardViewer.jsx` and `LifeformPanel.jsx` into English
+    - Replace the duplicated `ELEMENT_ICONS` / `ELEMENT_COLORS` with an import from `displayNames.js`.
+    - Get the display of elements, stages, traits, rarities, and skills from `getDisplayName` / `SKILL_DEFAULTS`.
+    - The value of `data-element` becomes an identifier, so change the selectors such as `[data-element=<Japanese element name>]` in `LifeformPanel.css` and `CardViewer.css` to identifiers.
+    - Make all labels, buttons, and tooltips English.
     - _Requirements: 1.2, 1.7, 4.7, 5.6_
 
-  - [x] 9.2 `StoryText.jsx` と `ChoiceButtons.jsx` を英語化する
-    - ラベル、ローディング、ツールチップの文言を英語にする。
+  - [x] 9.2 Translate `StoryText.jsx` and `ChoiceButtons.jsx` into English
+    - Make the text of labels, loading, and tooltips English.
     - _Requirements: 1.2, 1.3_
 
-- [x] 10. シーンの文言と識別子対応
-  - [x] 10.1 `TitleScene.jsx`、`EncounterScene.jsx`、`AdventureScene.jsx` を英語化する
-    - ゲームタイトル、ボタン、ローディング、エラー表示を英語にする。
-    - 「続きから」ラベルのステージ名は `getDisplayName` で解決する。
+- [x] 10. Scene text and identifier handling
+  - [x] 10.1 Translate `TitleScene.jsx`, `EncounterScene.jsx`, and `AdventureScene.jsx` into English
+    - Make the game title, buttons, loading, and error display English.
+    - Resolve the stage name of the "Continue" label with `getDisplayName`.
     - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.7, 12.4_
 
-  - [x] 10.2 `PartySelectScene.jsx`、`BattleScene.jsx`、`ResultScene.jsx` を英語化する
-    - 行動ボタン、スキル残数、ターン表示、HP ラベル、結果、スコア加算、続行ボタンを英語にする。
+  - [x] 10.2 Translate `PartySelectScene.jsx`, `BattleScene.jsx`, and `ResultScene.jsx` into English
+    - Make the action buttons, the remaining skill uses, the turn display, the HP label, the result, the score addition, and the continue button English.
     - _Requirements: 1.1, 1.5, 3.4, 3.5_
 
-  - [x] 10.3 `EvolutionScene.jsx` と `TownScene.jsx` を英語化する
-    - `DESTINATIONS` の `name` を英語にする(Misty Forest / Scorching Desert / Frozen Pass)。`id` は変更しない。
-    - 仲間との出会い、手持ちの管理、手放す確認ダイアログ、スコア表示を英語にする。
-    - 進化前後のステージ名は `getDisplayName` で解決する。
+  - [x] 10.3 Translate `EvolutionScene.jsx` and `TownScene.jsx` into English
+    - Make the `name` of `DESTINATIONS` English (Misty Forest / Scorching Desert / Frozen Pass). The `id` is not changed.
+    - Make the encounter with companions, the party management, the release confirmation dialog, and the score display English.
+    - Resolve the stage names before and after evolution with `getDisplayName`.
     - _Requirements: 1.1, 1.4, 1.5, 12.3_
 
-  - [x] 10.4 `MaintenanceScene.jsx`、`LoginScene.jsx`、`App.jsx` を英語化する
-    - MaintenanceScene は「The game is temporarily unavailable. Please try again later.」だけを表示する。営業時間とタイムゾーンは表示しない。
-    - LoginScene のラベル、プレースホルダー、ボタン、パスワード不一致のエラーを英語にする。
-    - `App.jsx` 内の日本語文言があれば英語にする。
+  - [x] 10.4 Translate `MaintenanceScene.jsx`, `LoginScene.jsx`, and `App.jsx` into English
+    - MaintenanceScene shows only "The game is temporarily unavailable. Please try again later." It does not show business hours or the time zone.
+    - Make the labels, placeholder, button, and the password mismatch error of LoginScene English.
+    - If there is any Japanese text in `App.jsx`, make it English.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 1.3_
 
-- [x] 11. レイアウトとページメタデータ
-  - [x] 11.1 英語の長文に耐えるように CSS を調整する
-    - `CardViewer.css`: `.card__name` に `overflow-wrap`、`.card__skill-desc` に行数制限を入れる。枠サイズは変更しない。
-    - `ChoiceButtons.css`: 固定 `height` があれば `min-height` にする。
-    - `BattleScene.css`: アクションボタンの `min-width` を広げる。
-    - `index.css`: `--font-base` の先頭にラテン向けフォントを追加し、`--font-title` を確認する。
-    - 360px 幅で横スクロールが出ないことを CSS 上で確認する。
+- [x] 11. Layout and page metadata
+  - [x] 11.1 Adjust the CSS to withstand long English text
+    - `CardViewer.css`: put `overflow-wrap` on `.card__name` and a line limit on `.card__skill-desc`. The frame size is not changed.
+    - `ChoiceButtons.css`: if there is a fixed `height`, make it `min-height`.
+    - `BattleScene.css`: widen the `min-width` of the action buttons.
+    - `index.css`: add a Latin font to the front of `--font-base`, and check `--font-title`.
+    - Check in the CSS that horizontal scrolling does not appear at 360px width.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
 
-  - [x] 11.2 `index.html` を英語にする
-    - `<html lang="en">` にする。`<title>` は英語のタイトルを維持する。`meta description` があれば英語にする。
+  - [x] 11.2 Make `index.html` English
+    - Make it `<html lang="en">`. Keep the English title in `<title>`. If there is a `meta description`, make it English.
     - _Requirements: 10.1, 10.2, 10.3_
 
-- [x] 12. サーバー側を英語化する
-  - [x] 12.1 `server/validators.js` を新設する
-    - `ELEMENT_IDS`、`TRAIT_IDS`、`CHOICE_TYPES` と、許可リスト外で既定値に補正する `sanitizeChoiceType`、`sanitizeElement`、`sanitizeTrait` を実装する。
-    - 相対 import は `.js` 拡張子付きにする。
+- [x] 12. Translate the server side into English
+  - [x] 12.1 Create `server/validators.js`
+    - Implement `ELEMENT_IDS`, `TRAIT_IDS`, `CHOICE_TYPES`, and `sanitizeChoiceType`, `sanitizeElement`, and `sanitizeTrait`, which correct to a default value when the input is outside the allow list.
+    - Relative imports use the `.js` extension.
     - _Requirements: 8.5, 8.6_
 
-  - [x] 12.2 `server/validators.test.js` に Property 7 のテストを書く
-    - **Property 7: シーンの選択肢タイプのサニタイズは常に許可リスト内の値を返す**
-    - 任意の文字列、空文字、`undefined` に対し `CHOICE_TYPES` のいずれかが返ることを確認する。Express は起動しない。
+  - [x] 12.2 Write the test for Property 7 in `server/validators.test.js`
+    - **Property 7: Sanitizing a scene's choice type always returns a value in the allow list**
+    - Check that one of `CHOICE_TYPES` is returned for any string, an empty string, and `undefined`. Express is not started.
     - **Validates: Requirements 8.6, 14.9**
 
-  - [x] 12.3 `server/prompts.js` を英語化する
-    - 生命体、シーン、カードのプロンプトを英語の指示にし、AI の出力を英語にする。JSON の出力構造は変更しない。
-    - カードのプロンプトで `element` の候補を `fire/water/wind/earth/light/dark` と明示する。trait を返させる場合も許可リストを明示する。
-    - `statLabel` を Power / Speed / Wisdom / Bond にする。画像プロンプトは変更しない。
+  - [x] 12.3 Translate `server/prompts.js` into English
+    - Make the prompts for lifeforms, scenes, and cards English instructions, and make the AI output English. The JSON output structure is not changed.
+    - In the card prompt, state the candidates for `element` explicitly as `fire/water/wind/earth/light/dark`. Also state the allow list explicitly when traits are to be returned.
+    - Make `statLabel` Power / Speed / Wisdom / Bond. The image prompts are not changed.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.9_
 
-  - [x] 12.4 `server/mockData.js` を英語化し識別子化する
-    - `src/systems/mockData.js` と内容を同期する。`element` などの値は識別子にする。
+  - [x] 12.4 Translate `server/mockData.js` into English and convert it to identifiers
+    - Synchronize the content with `src/systems/mockData.js`. Make values such as `element` identifiers.
     - _Requirements: 7.2, 7.5, 9.2_
 
-  - [x] 12.5 `server/routes/` と `server/index.js` にサニタイズと英語のエラーメッセージを入れる
-    - `routes/story.js` の `/scene` で各 `choices[].type` を `sanitizeChoiceType` で補正する。
-    - `routes/card.js` の `/generate` で `element` を `sanitizeElement` で補正する。
-    - Bedrock 失敗時や JSON 解析失敗時の `_fallback: true`(HTTP 200)を維持する。
-    - 不正リクエストのエラーメッセージを英語にする。
-    - `index.js`、`routes/image.js` に日本語の文字列があれば英語にする。
+  - [x] 12.5 Put sanitizing and English error messages into `server/routes/` and `server/index.js`
+    - In `/scene` of `routes/story.js`, correct each `choices[].type` with `sanitizeChoiceType`.
+    - In `/generate` of `routes/card.js`, correct `element` with `sanitizeElement`.
+    - Keep `_fallback: true` (HTTP 200) for Bedrock failures and JSON parse failures.
+    - Make the error messages for invalid requests English.
+    - If there is any Japanese string in `index.js` or `routes/image.js`, make it English.
     - _Requirements: 8.6, 8.7, 9.1, 9.2_
 
-- [x] 13. 日本語残存検出テスト
-  - [x] 13.1 `src/systems/noJapanese.test.js` を新設する
-    - `src/` と `server/` の `.js` / `.jsx` を再帰的に読み込む。`node_modules` と `dist` は除外する。
-    - `//` と `/* */` のコメント(JSX の `{/* */}` を含む)を除いた文字列リテラルと JSX テキストに、Japanese_Text の範囲が無いことを確認する。
-    - 違反時はファイル名と該当行を報告する。`index.html` の可視テキストも対象に含める。
+- [x] 13. Leftover-Japanese detection test
+  - [x] 13.1 Create `src/systems/noJapanese.test.js`
+    - Recursively read the `.js` / `.jsx` files under `src/` and `server/`. Exclude `node_modules` and `dist`.
+    - Check that the string literals and JSX text, excluding `//` and `/* */` comments (including `{/* */}` in JSX), contain no characters in the Japanese_Text range.
+    - On a violation, report the file name and the matching line. The visible text of `index.html` is also included in the targets.
     - _Requirements: 12.5, 14.8, 12.1_
 
-- [x] 14. steering ドキュメントを更新する
-  - [x] 14.1 `.kiro/steering/product.md` を更新する
-    - 属性、ステージ、trait、スキル名、CPU カード名を、識別子と英語表示名で記載する。
-    - セーブの `version` を 3 にし、`migrateV1` の記載を削除する。
-    - メンテナンス画面を「temporarily unavailable」の汎用メッセージとして記載し、営業時間の表示への言及を外す(インフラ側のスケジュールの記載は残す)。
+- [x] 14. Update the steering documents
+  - [x] 14.1 Update `.kiro/steering/product.md`
+    - Write the elements, stages, traits, skill names, and CPU card names with identifiers and English display names.
+    - Make the `version` of the save 3, and delete the entry about `migrateV1`.
+    - Describe the maintenance screen as the generic "temporarily unavailable" message, and remove the mention of showing business hours (keep the description of the infrastructure-side schedule).
     - _Requirements: 13.1, 13.3, 13.4_
 
-  - [x] 14.2 `.kiro/steering/structure.md` を更新する
-    - ドメイン値の規則を「表示用・内部識別子ともに英語。表示名は `src/systems/displayNames.js` から取得する」に変える。
-    - `src/systems/` の一覧に `displayNames.js` を、`server/` の一覧に `validators.js` を追加する。
+  - [x] 14.2 Update `.kiro/steering/structure.md`
+    - Change the rule in domain values to "both the display text and the internal identifiers are in English. Get display names from `src/systems/displayNames.js`".
+    - Add `displayNames.js` to the list of `src/systems/`, and `validators.js` to the list of `server/`.
     - _Requirements: 13.2_
 
-  - [x] 14.3 `.kiro/steering/tech.md` を更新する
-    - 「テスト・リンター・フォーマッタの設定はない」を削除し、Vitest、fast-check、jsdom、`npm test`(`vitest run`)を記載する。
-    - コマンド表に `npm test` を追加し、既定の `node` 環境と `localStorage` 用の jsdom の使い分けを書く。
+  - [x] 14.3 Update `.kiro/steering/tech.md`
+    - Delete "there is no configuration for tests, linter, or formatter", and describe Vitest, fast-check, jsdom, and `npm test` (`vitest run`).
+    - Add `npm test` to the command table, and write how the default `node` environment and the jsdom for `localStorage` are used.
     - _Requirements: 13.5, 14.3_
 
-- [x] 15. Checkpoint - 全テストと日本語残存の確認
-  - `npm test` を実行して Property 1〜7 と `noJapanese` テストを含む全テストが通ることを確認する。通らない場合や疑問がある場合はユーザーに確認する。
+- [x] 15. Checkpoint - Check all tests and leftover Japanese
+  - Run `npm test` and confirm that all tests, including Properties 1 to 7 and the `noJapanese` test, pass. If they do not pass or there is any doubt, ask the user.
 
-- [x] 16. モックモードでの通し確認(ユーザーが手動で実施)
-  - 開発サーバーは常駐するため、エージェントは起動しない。ユーザーが `VITE_USE_MOCK=true` で `npm run dev` を実行して確認する。
-  - 確認項目:
-    - 最初から章クリアまでの流れで日本語が表示されない。流れはタイトル → 出会い → 冒険 4 シーン(2 シーン目後にバトル) → 結果 → 進化 → 街。
-    - `undefined` や空の表示名が出ない。
-    - 街での仲間との出会い、満員時の手放す確認、手持ちが 2 体以上のときのパーティ選択が英語である。
-    - 保存データなしでタイトルが英語である。
-    - 旧バージョンのセーブ(`version: 2`)が残っていても、新規ゲームとして始まる。
-    - ビューポート幅 360px・768px・1280px で横スクロールやボタン文字の欠けがない。
+- [x] 16. End-to-end check in mock mode (done manually by the user)
+  - The dev server stays running, so the agent does not start it. The user runs `npm run dev` with `VITE_USE_MOCK=true` and checks.
+  - Check items:
+    - No Japanese is shown in the flow from the start to clearing a chapter. The flow is title → encounter → 4 adventure scenes (battle after the 2nd scene) → result → evolution → town.
+    - No `undefined` or empty display names appear.
+    - The encounter with companions in town, the release confirmation when the party is full, and the party select when there are 2 or more partners are in English.
+    - The title with no saved data is in English.
+    - Even if an old-version save (`version: 2`) remains, a new game starts.
+    - At viewport widths of 360px, 768px, and 1280px, there is no horizontal scrolling and no cut-off button text.
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 11.1, 11.3_
-  - 確認結果(ユーザーがブラウザで実施。3 章分プレイし、手持ち 3 体で満員時の手放す確認まで進めた):
-    - 日本語の表示は全画面で 0 件。title などの属性、タブ名、`lang="en"` も英語。
-    - `undefined`・`null`・`NaN`・空の表示名は 0 件。
-    - 街での出会い、満員時の手放す確認、手持ち 2 体・3 体のパーティ選択はすべて英語。
-    - セーブなしのタイトルは英語で、ボタンは「✦ Start Adventure」のみ。
-    - 旧セーブ(`version: 2`)が残っていても Continue は出ず、新規ゲームとして最初の出会いから始まる。
-    - 768px・1280px は全画面で横スクロールなし、ボタンの文字欠けなし。
-    - 360px では進化画面と街の画面にはみ出しがあった。タスク 21 で対応済み。
-    - コンソールのエラーは `/favicon.ico` の 404 のみで、動作に影響しない。
+  - Check results (done by the user in the browser. Played 3 chapters and went as far as the release confirmation with a full party of 3):
+    - Japanese display is 0 cases on all screens. Attributes such as title, the tab name, and `lang="en"` are also English.
+    - `undefined`, `null`, `NaN`, and empty display names are 0 cases.
+    - The encounters in town, the release confirmation when the party is full, and the party select with 2 and 3 partners are all in English.
+    - The title with no save is in English, and the only button is "✦ Start Adventure".
+    - Even if an old save (`version: 2`) remains, Continue does not appear, and a new game starts from the first encounter.
+    - At 768px and 1280px there is no horizontal scrolling and no cut-off button text on any screen.
+    - At 360px there was overflow on the evolution screen and the town screen. It was handled in task 21.
+    - The only console error is a 404 for `/favicon.ico`, which does not affect the behavior.
 
-- [x] 17. ログイン画面のロゴのずれを修正する
-  - [x] 17.1 LoginScene.css のロゴが枠に収まり中央に揃うようにする
-    - 「Cardventure」が 360px・768px・1280px の幅で枠内に収まり、「Re:」と中央が揃う。折り返し・省略・横スクロールなし。文字サイズは枠に収まる範囲で最大にする。変更は LoginScene.css のみ(TitleScene のロゴは変えない)。 `npm test` と `npm run build` が通ること。
+- [x] 17. Fix the misalignment of the logo on the login screen
+  - [x] 17.1 Make the logo in LoginScene.css fit in the frame and be centered
+    - "Cardventure" fits inside the frame at widths of 360px, 768px, and 1280px, and is centered with "Re:". No wrapping, truncation, or horizontal scrolling. The font size is the largest that fits in the frame. The change is to LoginScene.css only (the logo of TitleScene is not changed). `npm test` and `npm run build` must pass.
     - _Requirements: 11.1, 11.3, 11.5_
 
-- [x] 18. カードのレアリティの星表示を削除する
-  - [x] 18.1 CardViewer のレアリティの星(★☆)を削除する
-    - `CardViewer.jsx` の `.card__rarity-stars` 要素と `RARITY_STARS` 定数、`CardViewer.css` の `.card__rarity-stars` を削除する。「R / SR / SSR」の文字と title 属性の説明は残す。枠の色・倍率・計算は変えない。星を消した後にレアリティの文字が不自然な位置に浮かないように整え、幅 360px のバトル画面でも崩れないこと。`npm test` と `npm run build` が通ること。
+- [x] 18. Remove the star display of card rarity
+  - [x] 18.1 Remove the rarity stars (★☆) from CardViewer
+    - Remove the `.card__rarity-stars` element and the `RARITY_STARS` constant from `CardViewer.jsx`, and `.card__rarity-stars` from `CardViewer.css`. Keep the "R / SR / SSR" text and the description in the title attribute. The frame color, the multipliers, and the calculation are not changed. Arrange it so that the rarity text does not float in an unnatural position after the stars are removed, and so that the battle screen at 360px width does not break. `npm test` and `npm run build` must pass.
     - _Requirements: 1.2, 11.1_
 
-- [x] 19. ロゴ「Re:Cardventure」を 1 行にする
-  - [x] 19.1 LoginScene と TitleScene のロゴを 1 行にする
-    - 「Re:」を「Cardventure」より少し小さくしてベースラインを揃え、1 行で表示する。グラデーション・影・色は変えない。ログイン画面の `.login-scene__box` の幅を `min(520px, 90vw)` 程度に広げ、折り返し・省略をしない(`white-space: nowrap`)。タイトル画面の `--zoom` アニメーションが 1 行でも崩れず動く。対象は PC 幅(768px・1280px)で、横スクロールは出さない。変更は `LoginScene.css`、`TitleScene.css`、必要なら JSX のみ。`npm test` と `npm run build` が通ること。
+- [x] 19. Make the logo "Re:Cardventure" one line
+  - [x] 19.1 Make the logos of LoginScene and TitleScene one line
+    - Make "Re:" a little smaller than "Cardventure", align the baseline, and show it on one line. The gradient, shadow, and color are not changed. Widen the width of `.login-scene__box` on the login screen to about `min(520px, 90vw)`, and do not wrap or truncate (`white-space: nowrap`). The `--zoom` animation on the title screen runs without breaking even on one line. The target is PC widths (768px and 1280px), and horizontal scrolling must not appear. The changes are only to `LoginScene.css`, `TitleScene.css`, and JSX if needed. `npm test` and `npm run build` must pass.
     - _Requirements: 11.1, 11.3, 11.5_
 
-- [x] 20. 道中バトルの相手をパーティ選択画面で先に見せる
-  - [x] 20.1 相手の CPU カードを先に抽選し、パーティ選択画面に表示する
-    - 手持ちが 2 体以上でパーティ選択画面に入る時点で相手を抽選して state に持つ。パーティ選択画面に相手のカード(CardViewer)、名前、属性、HP・ATK・DEF・SPD を英語で表示する。相棒を選んだ後のバトルは、表示した相手と同じ id・同じ能力値のカードで戦う。手持ち 1 体のときは従来どおり直接バトルに入る。バトルのルール、ダメージ計算、`pickCpuCard` のスケール式は変えない。768px・1280px で横スクロール・はみ出しが出ない。
+- [x] 20. Show the opponent of the battle on the road first on the party select screen
+  - [x] 20.1 Draw the opponent CPU card first and show it on the party select screen
+    - At the point of entering the party select screen with 2 or more partners, draw the opponent and hold it in the state. Show the opponent's card (CardViewer), name, element, and HP, ATK, DEF, and SPD in English on the party select screen. The battle after a partner is chosen is fought with a card of the same id and the same stats as the one shown. With 1 partner, it goes directly into battle as before. The battle rules, the damage calculation, and the scale formula of `pickCpuCard` are not changed. No horizontal scrolling or overflow appears at 768px and 1280px.
     - _Requirements: 1.1, 1.5, 11.1, 12.5_
-  - [x] 20.2 「表示した相手と実際に戦う相手が同じ」ことを確かめるテストを追加する
-    - `gameReducer` を使い、`CHOOSE_OPTION` でパーティ選択に入った時点の相手と、`SELECT_BATTLE_MEMBER` 後の `state.battle.cpuCard` が同じ id・同じ能力値であることを確認する。手持ち 1 体のときは直接バトルに入ることも確認する。`npm test` と `npm run build` が通ること。
+  - [x] 20.2 Add a test that confirms "the opponent shown and the opponent actually fought are the same"
+    - Using `gameReducer`, confirm that the opponent at the point of entering party select with `CHOOSE_OPTION` and the `state.battle.cpuCard` after `SELECT_BATTLE_MEMBER` have the same id and the same stats. Also confirm that with 1 partner it goes directly into battle. `npm test` and `npm run build` must pass.
     - _Requirements: 14.1, 14.4_
 
-- [x] 21. スマートフォン幅(360px)のはみ出しを直す
-  - 今回の英語化では対象外として残した。着手するときに要件・設計を確認する。
-  - 進化画面(EvolutionScene): 進化前後のカードが左右にはみ出し、ページ幅が 381px になる。進化前のカード名が細切れに折り返す。
-  - 街の画面(TownScene): 手持ち 3 体のときカードが重なってはみ出し、ページ幅が 378px になる。左端のカードは手持ち 1 体のときから欠けている。
+- [x] 21. Fix the overflow at smartphone width (360px)
+  - It was left out of scope in this English localization. Check the requirements and the design when starting on it.
+  - Evolution screen (EvolutionScene): the cards before and after evolution overflow to the left and right, and the page width becomes 381px. The name of the card before evolution wraps into fragments.
+  - Town screen (TownScene): with 3 partners the cards overlap and overflow, and the page width becomes 378px. The leftmost card is cut off even with 1 partner.
   - _Requirements: 11.1, 11.3_
 
 ## Notes
 
-- Property 1〜7 のテストは要件 14.4 により必須。各 Property に 1 本のテストを対応させ、fast-check の `numRuns` は 100 以上にする。
-- `localStorage` が必要な `saveData.test.js` だけ jsdom を使う。他は既定の `node` 環境で実行する。
-- 要件 12.2〜12.4 と 11.x の画面確認は自動テストでは検証できないため、最後の手動確認タスクで行う。
-- 各タスクは要件の番号で追跡できる。
-- 実装時、コード中のコメントは日本語のまま残す。
+- The tests for Properties 1 to 7 are required by requirement 14.4. Map one test to each Property, and make `numRuns` of fast-check 100 or more.
+- Only `saveData.test.js`, which needs `localStorage`, uses jsdom. The others run in the default `node` environment.
+- The screen checks for requirements 12.2 to 12.4 and 11.x cannot be verified by automated tests, so they are done in the last manual check task.
+- Each task can be traced by the number of its requirement.
+- At implementation time, leave the comments in the code in Japanese. (This was the policy at the time. The comments were translated to English afterwards.)
 
 ## Task Dependency Graph
 
