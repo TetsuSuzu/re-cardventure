@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests after the agent finishes",
+      "description": "npm test (vitest run) ends by itself. Added because tests alone missed a build error during the English localization.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "npm test" },
+      "timeout": 180
+    },
+    {
+      "name": "Check the build after the agent finishes",
+      "description": "npm run build catches syntax errors in .jsx files that the tests never import.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "npm run build" },
+      "timeout": 120
+    }
+  ]
+}
