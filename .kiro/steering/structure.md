@@ -8,6 +8,9 @@
 ├─ dist/                 ビルド成果物(編集しない)
 ├─ docs/                 基本設計書.md, 詳細設計書.md (古い記述あり。コードが正)
 ├─ infra/schedule.yaml   ECS の稼働スケジュール(CloudFormation)
+├─ .kiro/
+│   ├─ steering/         product.md, tech.md, structure.md(この文書)
+│   └─ specs/english-localization/  requirements.md, design.md, tasks.md, tasks.meta.json(Kiro のタスク実行記録), .config.kiro
 ├─ server/               API サーバー(独立した package.json)
 │   ├─ index.js          Express 起動・CORS・ルート登録・/api/health
 │   ├─ bedrock.js        Bedrock 呼び出し(invokeText / invokeImage / extractJson)
@@ -33,11 +36,11 @@
         ├─ displayNames.js   表示名テーブル・属性アイコン/色・getDisplayName(category, id)
         ├─ saveData.js       localStorage セーブ(saveGame/loadGame/clearSave)
         ├─ mockData.js       モック用データ(生命体・シーン・CPU カード。英語)
-        └─ *.test.js         実装の隣に置くテスト(lifeformLogic / displayNames / saveData / noJapanese)
+        └─ *.test.js         実装の隣に置くテスト(lifeformLogic / displayNames / gameState / saveData / noJapanese)
 ```
 
 ## テスト
-- Vitest(`vitest.config.js`)。`npm test`(`vitest run`)で `src/**/*.test.js` と `server/**/*.test.js` を実行する。既定は node 環境で、localStorage が必要なテストは先頭に `// @vitest-environment jsdom` を書く。
+- Vitest(`vitest.config.js`)。`npm test`(`vitest run`)で `src/**/*.test.js` と `server/**/*.test.js` を実行する。既定は node 環境で、localStorage が必要なテストは先頭に `// @vitest-environment jsdom` を書く(現在は `saveData.test.js` だけ)。
 - プロパティベーステストには `fast-check` を使う。
 - `src/systems/noJapanese.test.js` は、`.js` / `.jsx` のコメントを除いたコード部分に日本語が混入していないか(UI 文言・エラーメッセージ・モックデータなど)を検査する。
 
@@ -74,7 +77,8 @@
 
 ## 変更時のチェックポイント
 - カードや能力値の式を変えるときは `cardGenerator.js`、バトルは `battleEngine.js`、章の長さ・難易度は `gameState.js`(`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`)を見る。
-- セーブ対象のフィールドを変えるときは `saveData.js` の `VERSION`(現在 3)とマイグレーションを更新する。`VERSION` が一致しない旧データは破棄される。
+- 道中バトルの開始(`CHOOSE_OPTION` → `PARTY_SELECT` / `startBattle`)を変えるときは、パーティ選択で見せる相手 `pendingCpuCard` と、実際に戦う相手が同じになることを保つ(`gameState.test.js` が検証する)。
+- セーブ対象のフィールドを変えるときは `saveData.js` の `VERSION`(現在 3)を上げる。移行処理(マイグレーション)は持たず、`VERSION` が一致しない旧データは破棄される。引き継ぎたい場合は `loadGame` に移行処理を足す。
 - 表示名(属性・trait・ステージ・レアリティ・スキル既定名など)を足す・変えるときは `displayNames.js` を編集する。
 - 新しい属性・trait を足すときは、識別子の許可リストを `lifeformLogic.js`(`ELEMENT_IDS` / `TRAIT_IDS`)と `server/validators.js` の両方で更新し、`displayNames.js` に表示名も足す。
 - 変更後は `npm test` を実行する。
