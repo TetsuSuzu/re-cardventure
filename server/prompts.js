@@ -84,18 +84,19 @@ const MAX_ILLUSTRATION_NARRATIVE_CHARS = 800
 
 /**
  * 冒険シーンの挿絵の prompt。シーンのタイトルと本文をもとにする。
- * 画像は 1:1 で返ってくるので、横長の枠に切り取られても主役が残るよう中央に置かせる。
+ * 場面の指定(タイトル・本文)を先頭に置き、相棒の外見・属性・画風は後ろに回す(場面に合う絵にするため)。
+ * 画像は 1:1 で返ってくるので、末尾の指示で、横長の枠に切り取られても主役が残るよう中央に置かせる。
  */
 export function buildIllustrationPrompt({ sceneTitle, narrative, lifeformAppearance, element } = {}) {
   const title = String(sceneTitle ?? '').trim()
   const story = String(narrative ?? '').trim().slice(0, MAX_ILLUSTRATION_NARRATIVE_CHARS)
   const hero = String(lifeformAppearance ?? '').trim() || 'a glowing ethereal being'
   return [
-    'Fantasy storybook illustration',
     title && `scene "${title}"`,
-    `the hero is ${hero}`,
-    element && `${element} element magic`,
     story && `scene description: ${story}`,
+    `featuring ${hero}`,
+    element && `${element} element magic`,
+    'Fantasy storybook illustration',
     'glowing energy, adventurous atmosphere, gentle and family-friendly, anime style, vibrant colors, detailed background, subject centered so the image can be cropped to a wide frame',
   ].filter(Boolean).join(', ')
 }
