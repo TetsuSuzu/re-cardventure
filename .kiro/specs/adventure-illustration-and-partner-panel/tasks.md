@@ -2,7 +2,7 @@
 
 ## Overview
 
-All tasks except 2.3 are done and were merged by PR #10 (merge commit `ac9dc23`). Task 2.3, the prompt reorder, is implemented in a local working tree but is not committed or merged, so it stays open together with its parent task and the final checkpoint. Tasks are listed with the commits that implemented them.
+All tasks are complete. Everything except task 2.3 was merged by PR #10 (merge commit `ac9dc23`). Task 2.3, the prompt reorder, was added afterwards on the branch `fix/illustration-prompt-order`. Tasks are listed with the commits that implemented them.
 
 ## Tasks
 
@@ -16,7 +16,7 @@ All tasks except 2.3 are done and were merged by PR #10 (merge commit `ac9dc23`)
     - Commit `6a6ab81`.
     - _Requirements: 8.1, 8.2, 8.6_
 
-- [ ] 2. Server prompt
+- [x] 2. Server prompt
   - [x] 2.1 Change `buildIllustrationPrompt` in `server/prompts.js`
     - Take `narrative` instead of the chosen text, write the prompt in English, cut the narrative to 800 characters, and omit empty parts. `routes/image.js` needs no change.
     - Commit `6a6ab81`.
@@ -25,9 +25,9 @@ All tasks except 2.3 are done and were merged by PR #10 (merge commit `ac9dc23`)
     - Five tests for the fields, the cut, missing fields, and content-filter words.
     - Commit `6a6ab81`.
     - _Requirements: 8.3_
-  - [ ] 2.3 Put the scene first in the prompt
+  - [x] 2.3 Put the scene first in the prompt
     - Reorder to `scene "<title>"`, `scene description`, `featuring <hero>`, `<element> element magic`, `Fantasy storybook illustration`, and the fixed text. Add six tests for the start, the order, the exact prompt, empty parts, partial input, and the exact cut. Check that the new tests fail with the old order.
-    - Implemented in a local working tree of `fix/adventure-images`, but not committed. `master` still has the first order from `6a6ab81`: `Fantasy storybook illustration`, the title, `the hero is <appearance>`, the element, and then the scene description. Commit and merge it to close this task.
+    - Implemented on the branch `fix/illustration-prompt-order` after PR #10, in `server/prompts.js` and `server/prompts.test.js`. Before this task, `master` built the prompt in the first order from `6a6ab81`: `Fantasy storybook illustration`, the title, `the hero is <appearance>`, the element, and then the scene description. Of the 11 tests in `server/prompts.test.js`, 4 fail against that first order (the start of the prompt, the order, the exact prompt, and partial input). The other 7 pass with both orders.
     - _Requirements: 4.3, 4.4, 4.7, 8.3_
 
 - [x] 3. Adventure scene and log
@@ -54,8 +54,8 @@ All tasks except 2.3 are done and were merged by PR #10 (merge commit `ac9dc23`)
     - Commit `6353d53`.
     - _Requirements: 8.5, 8.6_
 
-- [ ] 5. Checkpoint - tests and build
-  - `npx vitest run` passed with 75 tests after `6a6ab81` and 84 after `6353d53` (both merged by PR #10). With the prompt reorder in the local working tree it passed with 90 tests. `npm run build` succeeded each time. Close this checkpoint after task 2.3 is merged.
+- [x] 5. Checkpoint - tests and build
+  - `npx vitest run` passed with 75 tests after `6a6ab81` and 84 after `6353d53` (both merged by PR #10), and with 90 tests in 10 files on `fix/illustration-prompt-order`. `npm run build` succeeded each time.
 
 ## Notes
 
