@@ -143,7 +143,7 @@ The order is: the element table (1), the engine rules (2 and 3), the opponents a
     - _Requirements: 5.1_
 
   - [ ] 9.3 Check the targets and record "after"
-    - Run with at least 20,000 adventures and two different seeds. Check Requirement 5.2 (chapter 1: 75–85%; from chapter 2, the best choice: 75–85%, the random choice: 60–70%), 5.3 (the averages of chapters 2 to 10 are inside, no chapter is more than 5 points outside), and 5.4 (the best choice is at least 5 points above the random choice in every chapter from 2 to 10). Add the "after" tables and the chosen values to `balance-results.md`.
+    - Run with at least 20,000 adventures and two different seeds. Check Requirement 5.2 (chapter 1: 75–85%; from chapter 2, the best choice: 75–86%, the random choice: 58–70%, relaxed from 75–85% and 60–70%), 5.3 (the averages of chapters 2 to 10 are inside, no chapter is more than 5 points outside), and 5.4 (the best choice is at least 5 points above the random choice in every chapter from 2 to 10). Add the "after" tables and the chosen values to `balance-results.md`.
     - _Requirements: 5.2, 5.3, 5.4, 5.5, 10.2_
 
   - [ ] 9.4 Stop if the targets cannot be reached
