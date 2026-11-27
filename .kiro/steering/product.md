@@ -117,8 +117,8 @@ Buffs are counted in the actions of their owner. A buff starts right after the a
 ## Save, authentication, and maintenance
 
 - Save: localStorage key `re-cardventure:save:v1`, data `version: 3`. Old data whose `version` does not match (including v1 and v2) is not loaded but discarded, and a new game starts (there is no migration). Autosaved on arrival in town and at the start of a chapter. Resuming always starts from a town. When the storage capacity is exceeded, image URLs are dropped and the save is retried.
-- Login: if `VITE_LOGIN_PASSWORD` is not set, there is no password. The check is done on the client side and is only a simple gate included in the build output (the authenticated flag is sessionStorage `rcv_auth`).
-- Maintenance: in API mode, when `/api/health` fails, MaintenanceScene is shown. The screen shows only a generic message "The game is temporarily unavailable. Please try again later." and a retry button (Retry), and does not show business hours or the time zone. On the infrastructure side, EventBridge runs ECS only on weekdays (excluding holidays) from 9:00 to 21:00 JST (`infra/schedule.yaml`).
+- Login: the login screen is always shown until the player passes it once in the session. Only the value of `VITE_LOGIN_PASSWORD` passes; if it is empty or not set, the screen is still shown and Enter alone passes (for development). The production build passes the passphrase. Amplify basic auth is not used now. The check is done on the client side and is only a simple gate included in the build output (the authenticated flag is sessionStorage `rcv_auth`).
+- Maintenance: in API mode, when `/api/health` fails, MaintenanceScene is shown. The screen shows only a generic message "The game is temporarily unavailable. Please try again later." and a retry button (Retry), and does not show business hours or the time zone.
 
 ## AI generation
 

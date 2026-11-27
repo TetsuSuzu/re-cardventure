@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Re:Cardventure - Express API on Lambda + HTTP API + Amplify Hosting (low-cost, no always-on resources)
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: re-cardventure
+    Description: Name prefix for resources. Change it to deploy next to existing resources.
+  BedrockTextModel:
+    Type: String
+    Default: jp.anthropic.claude-haiku-4-5-20251001-v1:0
+    Description: Text-generation model (inference profile ID)
+  BedrockImageModel:
+    Type: String
+    Default: stability.stable-image-core-v1:1
+  BedrockImageRegion:
+    Type: String
+    Default: us-west-2
+  ExistingRoleArn:
+    Type: String
+    Default: ""
+    AllowedPattern: '^(arn:aws[a-zA-Z-]*:iam::[0-9]{12}:role/[a-zA-Z0-9+=,.@_/-]+)?$'
+    Description: ARN of an existing Lambda execution role. Empty = create a role in this stack.
+  RoleName:
+    Type: String
+    Default: ""
+    Description: Name for the created role (empty = auto-generated). Ignored when ExistingRoleArn is set.
+  BasicAuthUser:
+    Type: String
+    Default: ""
+    Description: Amplify basic auth user (empty = disabled)
+  BasicAuthPassword:
+    Type: String
+    NoEcho: true
+    Default: ""
+  ThrottleRate:
+    Type: Number
+    Default: 5
+  ThrottleBurst:
+    Type: Number
+    Default: 10
+
+Conditions:
+  UseExistingRole: !Not [!Equals [!Ref ExistingRoleArn, ""]]
+  CreateRole: !Equals [!Ref ExistingRoleArn, ""]
+  NamedRole: !Not [!Equals [!Ref RoleName, ""]]
+  UseBasicAuth: !And
+    - !Not [!Equals [!Ref BasicAuthUser, ""]]
+    - !Not [!Equals [!Ref BasicAuthPassword, ""]]
+
+Resources:
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Condition: CreateRole
+    Properties:
+      RoleName: !If [NamedRole, !Ref RoleName, !Ref AWS::NoValue]
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: bedrock
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:*:*:inference-profile/${BedrockTextModel}"
+                  - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub "arn:${AWS::Partition}:bedrock:${BedrockImageRegion}::foundation-model/${BedrockImageModel}"
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottleRate
+        ThrottlingBurstLimit: !Ref ThrottleBurst
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      # Role is only referenced when ExistingRoleArn is not empty (guarded by a condition).
+      cfn-lint:
+        config:
+          ignore_checks: [E3031]
+    Properties:
+      FunctionName: !Sub "${Prefix}-api"
+      Runtime: nodejs22.x
+      Handler: lambda.handler
+      CodeUri: ../build/server/
+      MemorySize: 512
+      Timeout: 30 # HTTP API integrations time out after 30 seconds at most
+      Architectures: [x86_64]
+      Role: !If [UseExistingRole, !Ref ExistingRoleArn, !GetAtt FunctionRole.Arn]
+      Environment:
+        Variables:
+          BEDROCK_TEXT_MODEL: !Ref BedrockTextModel
+          BEDROCK_IMAGE_MODEL: !Ref BedrockImageModel
+          BEDROCK_IMAGE_REGION: !Ref BedrockImageRegion
+      Events:
+        Any:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /{proxy+}
+            Method: ANY
+
+  WebApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub "${Prefix}-web"
+      Platform: WEB
+      BasicAuthConfig: !If
+        - UseBasicAuth
+        - EnableBasicAuth: true
+          Username: !Ref BasicAuthUser
+          Password: !Ref BasicAuthPassword
+        - !Ref AWS::NoValue
+      CustomRules:
+        - Source: "/api/<*>"
+          Target: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/<*>"
+          Status: "200"
+
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt WebApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+
+Outputs:
+  AmplifyAppId:
+    Value: !GetAtt WebApp.AppId
+  SiteUrl:
+    Value: !Sub "https://main.${WebApp.DefaultDomain}"
+  ApiUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  FunctionRoleArn:
+    Value: !If [UseExistingRole, !Ref ExistingRoleArn, !GetAtt FunctionRole.Arn]

@@ -1,5 +1,5 @@
 // Server-side mock data (same content as src/systems/mockData.js)
-// Kept as a copy so that the Docker build context can be limited to server/.
+// Kept as a copy so that the Lambda package (built from server/ only, see infra/build.sh) has the data.
 // When the frontend side is changed, sync this one as well.
 // Mock data: used when the API is not connected
 
