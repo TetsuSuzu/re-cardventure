@@ -19,6 +19,12 @@ export const STRONG_MULTIPLIER = 1.3
 export const WEAK_MULTIPLIER = 0.8
 
 /**
+ * The multipliers that the damage uses. The game never changes them; the win rate simulation overwrites them in memory
+ * to try other numbers (ELEMENT_STRONG_MUL and ELEMENT_WEAK_MUL), the same way as CPU_SCALE.
+ */
+export const EFFECTIVENESS = { strong: STRONG_MULTIPLIER, weak: WEAK_MULTIPLIER }
+
+/**
  * The relation of an attacker's element against a defender's element: 'strong', 'weak', or 'neutral'.
  * Strong is checked first, so light against dark (and dark against light) is 'strong' on both sides.
  * An unknown or missing element is 'neutral'.
@@ -37,8 +43,8 @@ function strongAgainst(element) {
 /** The damage multiplier of an attacker's element against a defender's element: 1.3, 0.8, or 1.0 */
 export function getEffectiveness(attackerElement, defenderElement) {
   const relation = getRelation(attackerElement, defenderElement)
-  if (relation === 'strong') return STRONG_MULTIPLIER
-  if (relation === 'weak') return WEAK_MULTIPLIER
+  if (relation === 'strong') return EFFECTIVENESS.strong
+  if (relation === 'weak') return EFFECTIVENESS.weak
   return 1
 }
 

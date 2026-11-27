@@ -8,7 +8,7 @@ const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..
 /** Run the simulation script with a few adventures. Returns the output, or the error with the exit code and the message */
 function run(env = {}) {
   const base = { ...process.env }
-  for (const name of ['RUNS', 'SEED', 'CPU_SCALE_BASE', 'CPU_SCALE_STEP', 'CPU_SCALE_CAP', 'RARITY_SR_MUL', 'RARITY_SSR_MUL']) delete base[name]
+  for (const name of ['RUNS', 'SEED', 'CPU_SCALE_BASE', 'CPU_SCALE_STEP', 'CPU_SCALE_CAP', 'RARITY_SR_MUL', 'RARITY_SSR_MUL', 'ELEMENT_STRONG_MUL', 'ELEMENT_WEAK_MUL']) delete base[name]
   try {
     const stdout = execFileSync(process.execPath, [SCRIPT], { env: { ...base, RUNS: '40', SEED: '3', ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
     return { status: 0, stdout, stderr: '' }
@@ -58,5 +58,7 @@ describe('win rate simulation script', () => {
     expect(hard.stdout).toContain('base 3')
     expect(chapter1Wins(easy.stdout)).toBeGreaterThan(chapter1Wins(hard.stdout))
     expect(run().stdout).toContain('base 0.88') // The default numbers are the numbers of the game
+    expect(run().stdout).toContain('Element multipliers: strong 1.3, weak 0.8')
+    expect(run({ ELEMENT_STRONG_MUL: '1.2', ELEMENT_WEAK_MUL: '0.85' }).stdout).toContain('Element multipliers: strong 1.2, weak 0.85')
   })
 })

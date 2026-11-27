@@ -11,7 +11,7 @@
 //   RUNS  number of adventures for each player type (default 20000)
 //   SEED  seed of the random number generator (default 1). The same RUNS and SEED give the same output.
 // For tuning only (they overwrite the numbers in memory; the game files are not changed):
-//   CPU_SCALE_BASE, CPU_SCALE_STEP, CPU_SCALE_CAP, RARITY_SR_MUL, RARITY_SSR_MUL
+//   CPU_SCALE_BASE, CPU_SCALE_STEP, CPU_SCALE_CAP, RARITY_SR_MUL, RARITY_SSR_MUL, ELEMENT_STRONG_MUL, ELEMENT_WEAK_MUL
 //
 // Simplifications of the simulated player:
 // - The choice of each scene is drawn at random from the six choice types (CHOICE_EFFECTS).
@@ -23,7 +23,7 @@ import { gameReducer, initialState, CPU_SCALE, TOTAL_SCENES, MAX_PARTY } from '.
 import { RARITIES } from '../src/systems/cardGenerator.js'
 import { CHOICE_EFFECTS } from '../src/systems/lifeformLogic.js'
 import { MOCK_LIFEFORMS } from '../src/systems/mockData.js'
-import { getRelation, isClash } from '../src/systems/elements.js'
+import { getRelation, isClash, EFFECTIVENESS } from '../src/systems/elements.js'
 
 const MAX_CHAPTERS = 10
 /** A battle that has not ended after this many rounds is counted as a loss (this only guards against a bug that would loop forever) */
@@ -53,6 +53,8 @@ CPU_SCALE.step = numberFromEnv('CPU_SCALE_STEP', CPU_SCALE.step, { min: 0 })
 CPU_SCALE.cap  = numberFromEnv('CPU_SCALE_CAP', CPU_SCALE.cap, { min: 0 })
 RARITIES.SR.mul  = numberFromEnv('RARITY_SR_MUL', RARITIES.SR.mul, { min: 0 })
 RARITIES.SSR.mul = numberFromEnv('RARITY_SSR_MUL', RARITIES.SSR.mul, { min: 0 })
+EFFECTIVENESS.strong = numberFromEnv('ELEMENT_STRONG_MUL', EFFECTIVENESS.strong, { min: 0 })
+EFFECTIVENESS.weak   = numberFromEnv('ELEMENT_WEAK_MUL', EFFECTIVENESS.weak, { min: 0 })
 
 // ---------- random numbers ----------
 
@@ -217,6 +219,7 @@ function printBreakdown(title, all, late) {
 console.log(`Win rate simulation: ${RUNS} adventures for each player type, ${MAX_CHAPTERS} chapters, seed ${SEED}`)
 console.log(`CPU scale: base ${CPU_SCALE.base}, step ${CPU_SCALE.step}, cap ${CPU_SCALE.cap}`)
 console.log(`Rarity multipliers: R ${RARITIES.R.mul}, SR ${RARITIES.SR.mul}, SSR ${RARITIES.SSR.mul}`)
+console.log(`Element multipliers: strong ${EFFECTIVENESS.strong}, weak ${EFFECTIVENESS.weak}`)
 
 for (const player of PLAYERS) {
   Math.random = seededRandom(SEED) // Every player type starts from the same seed
