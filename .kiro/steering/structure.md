@@ -8,6 +8,7 @@
 ├─ dist/                 Build output (do not edit)
 ├─ docs/                 basic-design.md, detailed-design.md (contain old descriptions. The code is the source of truth)
 ├─ infra/schedule.yaml   ECS operating schedule (CloudFormation)
+├─ scripts/              simulate-win-rate.mjs: the win rate simulation (plays whole adventures with gameReducer; see tech.md)
 ├─ .kiro/
 │   ├─ steering/         product.md, tech.md, structure.md (this document)
 │   ├─ hooks/            Kiro hooks (run-tests-and-build.json, guard-gitignore.json, check-gitignore.mjs)
@@ -28,20 +29,21 @@
 └─ src/
     ├─ main.jsx, App.jsx, index.css
     ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair
-    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them
+    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them. ElementRelation (the Strong / Weak / Clash badge of the party select screen) is one of them
     └─ systems/          Logic that does not depend on the UI
         ├─ gameState.js      Reducer, initialState, and the rules for chapters / towns / the party
         ├─ battleEngine.js   Battle calculation and the rules of a round (initBattle / beginBattle / startRound / finishRound)
         ├─ cardGenerator.js  Card generation, stats, and evolution
         ├─ lifeformLogic.js  Growth from choices and element determination
         ├─ cardService.js    Fetching the assets attached to a card (name, image)
+        ├─ elements.js       Element chart (water > fire > wind > earth > water, light and dark strong against each other), getRelation, getEffectiveness, isClash
         ├─ illustrationService.js  Requests for adventure scene illustrations (once per scene; a response that arrives after the scene has changed is discarded)
         ├─ apiClient.js      API calls (`apiUrl`)
         ├─ displayNames.js   Display name tables, element icons/colors, getDisplayName(category, id)
         ├─ saveData.js       localStorage save (saveGame/loadGame/clearSave)
         ├─ mockData.js       Mock data (lifeforms, scenes, CPU cards. English)
         ├─ fixtures/         legacyBattleEngine.js: a frozen copy of the engine before the round-based change. A reference for battleEngine.test.js only; the app does not import it
-        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / saveData / noJapanese / illustrationService)
+        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / elements / mockData / simulateWinRate / saveData / noJapanese / illustrationService)
 ```
 
 ## Tests
@@ -82,11 +84,11 @@
 - `App.jsx` and `scenes/` import each other (a circular reference, but it causes no problem at runtime).
 
 ## Checkpoints when making changes
-- When changing the card or stat formulas, see `cardGenerator.js`; for battle, `battleEngine.js`; for chapter length and difficulty, `gameState.js` (`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`).
+- When changing the card or stat formulas, see `cardGenerator.js`; for battle, `battleEngine.js`; for chapter length and difficulty, `gameState.js` (`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`, `CPU_SCALE`). After changing a number that affects the win rate (`CPU_SCALE`, `RARITIES`, the element multipliers, the opponents, the buffs), run `node scripts/simulate-win-rate.mjs` with seeds 1 and 2 and compare with `.kiro/specs/battle-balance-and-elements/balance-results.md`.
 - When changing how the battle on the road starts (`CHOOSE_OPTION` → `PARTY_SELECT` / `startBattle`), keep the opponent `pendingCpuCard` shown in party select and the opponent actually fought the same (`gameState.test.js` verifies this).
 - When changing the fields that are saved, raise `VERSION` in `saveData.js` (currently 3). There is no migration, and old data whose `VERSION` does not match is discarded. To carry data over, add migration to `loadGame`.
 - When adding or changing display names (elements, traits, stages, rarities, default skill names, and so on), edit `displayNames.js`.
-- When adding a new element or trait, update the identifier allow lists in both `lifeformLogic.js` (`ELEMENT_IDS` / `TRAIT_IDS`) and `server/validators.js`, and add the display name to `displayNames.js`.
+- When adding a new element or trait, update the identifier allow lists in both `lifeformLogic.js` (`ELEMENT_IDS` / `TRAIT_IDS`) and `server/validators.js`, and add the display name to `displayNames.js`. A new element also needs its row in `ELEMENT_CHART` (`elements.js`), and at least one opponent of that element in both mock data files (`mockData.test.js` and `server/mockData.test.js` check this).
 - Do not produce horizontal scrolling even at smartphone width (360px). Do not change the `width` of `.card--sm/md/lg`; change how the screen CSS lays things out to fit. The current handling is as follows.
   - `EvolutionScene.css`: at 600px and below, the cards before and after evolution are stacked vertically (`.evolution-scene__cards` is `flex-direction: column`, and the arrow is rotated 90 degrees).
   - `TownScene.css`: at 640px and below, the party list (`.town-scene__party-list`) becomes 1 column. `.card--sm` (170px) does not fit in 3 columns.

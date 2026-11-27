@@ -58,7 +58,7 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 
 ### Cards
 - Growth stage (grows through adventures): `hatchling` (Hatchling) ×1.0 → `juvenile` (Juvenile) ×1.12 → `adult` (Adult) ×1.25 → `perfect` (Perfect) ×1.4 → `ultimate` (Ultimate) ×1.6 (`STAGES`, `MAX_STAGE = 4`). `card.stage` is an index from 0 to 4. It goes up by one stage each time the party arrives in town.
-- Rarity (a gacha at birth, never changes for life): R ×1.0 (weight 60) / SR ×1.08 (30) / SSR ×1.16 (10). The descriptions shown in the display are R = Common, SR = Rare, SSR = Super Rare (`RARITY_NAMES`).
+- Rarity (a gacha at birth, never changes for life): R ×1.0 (weight 60) / SR ×1.25 (30) / SSR ×1.6 (10). The multipliers were tuned with the win rate simulation. The descriptions shown in the display are R = Common, SR = Rare, SSR = Super Rare (`RARITY_NAMES`).
 - Individual variance `variance`: hp/atk/def/spd are each decided at birth within 0.92–1.08.
 - Stats are recalculated in `refreshCard` (`mul = stage.mul × rarity.mul`):
   - hp = (70 + bond×1.4) × variance × mul
@@ -69,42 +69,44 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 
 ## Battle (`battleEngine.js`)
 
-- Round-based 1 vs 1. In one round the player chooses "Attack" or "Skill", and then both sides act once. The order inside a round is fixed when the battle is created: the player acts first if `playerCard.spd >= cpuCard.spd`, otherwise the CPU acts first. So a CPU that acts first plays CPU → player → CPU → player → … Each side can use a skill up to 2 times per battle. If a side is defeated inside a round, the battle ends there and the other side does not act.
+- Round-based 1 vs 1. In one round the player chooses "Attack" or "Skill", and then both sides act once. The order is decided at the start of every round: the player acts first if the player's speed is greater than or equal to the CPU's speed, where each speed is the card's `spd` multiplied by its active speed buff (1.0 when there is none). Without a speed buff the order is the same in every round, so a CPU that acts first plays CPU → player → CPU → player → … Each side can use a skill up to 2 times per battle. If a side is defeated inside a round, the battle ends there and the other side does not act.
 - The battle does not start by itself, and a round is played in steps (rules in `battleEngine.js`, waiting in `BattleScene.jsx`). The battle screen shows an encounter message ("Chapter N · Encounter" and "⚔️ <opponent name> Appears!"), both sides at full HP, and who acts first. `initBattle` creates this state (`started: false`). The player presses "Start Battle", which dispatches `START_BATTLE` and runs `beginBattle`; nobody acts, and the header shows "⚔️ Your Turn". When the player chooses an action, `BATTLE_ACTION` runs `startRound`, and the side that acts first acts. After `CPU_DELAY_MS` (1.2 seconds) in `BattleScene`, `FINISH_ROUND` runs `finishRound`, the other side acts, and the round ends ("⚔️ Your Turn" again). While the round is open the buttons are disabled and the header shows who is up next ("⏳ Opponent's Turn" or "⚔️ Your Move"). `startRound` is ignored while a round is open, and `finishRound` is ignored when no round is open, so no action is processed twice.
-- Mitigation rate `100 / (100 + def)`. A normal attack deals `atk × mitigation rate` (halved under a barrier, minimum 1). `power_strike` deals `atk × 1.3` and pierces half of def.
-- Skills other than `power_strike` (`speed_boost` / `wisdom_barrier` / `bond_surge`) deal damage with the same formula as a normal attack (a barrier does not apply) and apply a buff at the same time.
-- Skill buffs (see "Buff intent and current behavior" below for the intent and the current behavior).
+- Damage (`calcDamage`, exported): mitigation rate `100 / (100 + def)`. A normal attack deals `atk × mitigation rate`. `power_strike` deals `atk × 1.3` and pierces half of def. The other skills (`speed_boost` / `wisdom_barrier` / `bond_surge`) deal the same damage as a normal attack and add a buff to the user after their own damage. The attack and the defense are multiplied by the active buffs, and the barrier (×0.5) and the element effectiveness (below) are multiplied in. All factors are multiplied before a single rounding, and the minimum is 1.
 - The CPU uses a skill when it has skills left and either its HP ratio is <0.35 or a 30% chance hits.
-- The CPU card is drawn from the 3 cards in `mockData.js`, and `scale = min(1.6, 0.88 + 0.12 × chapters cleared)` is multiplied into hp/atk/def (not into spd or the skill. Tuned to aim at a win rate of about 65% in chapter 1). The table below shows the base values before multiplying by `scale`.
+
+### Element advantages (`elements.js`)
+
+- `ELEMENT_CHART`: water > fire > wind > earth > water (each is Strong against the next), and light and dark are Strong against each other. Every other pair (the same element, two elements of the cycle that are not next to each other, an element of the cycle against light or dark) is Neutral. An unknown element is Neutral.
+- `getRelation(attacker, defender)` returns `'strong'`, `'weak'`, or `'neutral'`; `getEffectiveness` returns ×1.3 (Strong), ×0.8 (Weak), or ×1.0. Light against dark is ×1.3 for both sides (`isClash`). The multipliers apply to the player and the CPU alike, to normal attacks and to damaging skills, and not to `heal`. They are read from `EFFECTIVENESS`, which only the win rate simulation overwrites.
+- Battle log: after the damage line of a Strong action, "It's super effective!"; after the damage line of a Weak action, "It's not very effective..."; nothing for a Neutral action. The line comes before a defeat line.
+- Party select screen: each partner shows a badge (`ElementRelation`) for its element against the opponent's element: "Strong", "Weak", or "Clash" for light against dark (title "Both sides deal extra damage"), and nothing for Neutral.
+
+### Skill buffs
+
+Buffs are counted in the actions of their owner. A buff starts right after the action of the skill that adds it and lasts until the end of the owner's N-th next action. In both orders of play, this covers the opponent's next action and the owner's own next action. Using the same skill again restarts the count (it does not stack). Every battle starts with no buff.
+
+- `wisdom_barrier` (Sage’s Ward, 1 action): halves the damage that the owner takes from the opponent's next action, for normal attacks and for skills.
+- `speed_boost` (Gale Step, 2 actions): the owner's speed ×1.5 in the order check of the next two rounds, so a slower owner can act first.
+- `bond_surge` (Bond Surge, 1 action): the owner's attack, defense, and speed ×1.2. The defense covers the opponent's next action, the attack covers the owner's next action, and the speed covers the next order check.
+- `power_strike` (Blazing Strike) is not a buff but a single hit of damage (`atk × 1.3`, piercing half of def).
+- The state keeps only the counters (`barrierTurns`, `surgeTurns`, `boostTurns` per side); the multipliers are derived from them.
+
+### Opponents and the CPU strength
+
+- The opponent is drawn from the 6 cards in `MOCK_CPU_CARDS` (`mockData.js`, with the same copy in `server/mockData.js`) by `pickCpuCard(chaptersCleared, partnerElements)`. In chapter 1 (`chaptersCleared` is 0), the cards whose element is Strong against an element of the party are not drawn. After chapter 1, every card can be drawn with equal probability.
+- `scale = min(CPU_SCALE.cap, CPU_SCALE.base + CPU_SCALE.step × chapters cleared)` with `CPU_SCALE = { base: 0.94, step: 0.10, cap: 2.0 }` is multiplied into hp/atk/def (not into spd or the skill). The cap does not bind in the first 10 chapters. The numbers were tuned with `scripts/simulate-win-rate.mjs` (targets: chapter 1 75–85%; from chapter 2 on, 75–86% for a player who chooses the partner by the element relation and 58–70% for a player who chooses at random; results in `.kiro/specs/battle-balance-and-elements/balance-results.md`). The table below shows the base values before multiplying by `scale`.
 
   | Card | Element | Rarity | HP | ATK | DEF | SPD | Skill (effect) |
   |---|---|---|---|---|---|---|---|
   | Ironwall Golem | `earth` | R | 150 | 58 | 70 | 20 | Bedrock Guard (`wisdom_barrier`) |
   | Windblade Sylph | `wind` | SR | 110 | 66 | 30 | 95 | Gale Flurry (`speed_boost`) |
   | Freya, the Flame Empress | `fire` | SR | 130 | 58 | 40 | 65 | Inferno Surge (`power_strike`) |
+  | Tidecaller Naiad | `water` | SR | 140 | 58 | 50 | 55 | Rising Tide (`bond_surge`) |
+  | Dawnbringer Seraph | `light` | SR | 120 | 64 | 42 | 75 | Radiant Verdict (`power_strike`) |
+  | Umbral Warden | `dark` | R | 135 | 62 | 55 | 50 | Veil of Night (`wisdom_barrier`) |
 
 - Currently unused: the `heal` effect branch (there is no heal skill in `SKILL_MAP` in `cardGenerator.js`).
-
-### Buff intent and current behavior (known defect)
-
-The cause is that `playerAct` / `cpuAct` call `tickBuffs` for both sides on every single action. In addition, `tickBuffs` computes `atkMul` / `defMul` / `spdMul` from the value before the turn count is decremented. A 1-turn buff expires right after the action that used the skill. `atkMul` is updated after the damage calculation at the time the skill is used. The following is the behavior as read from `battleEngine.js` and has not been verified on a real machine. The same applies when the CPU side uses a skill.
-
-- `wisdom_barrier` (Sage’s Ward)
-  - Intent: halves the damage taken by the user for 1 turn.
-  - Current: has no effect. `tickBuffs` right after `barrierTurns = 1` is set returns it to 0, so `barrierTurns > 0` does not hold when the opponent attacks.
-  - Note: even if it did remain, the halving applies only to normal attacks (there is no barrier handling in the skill branch of `calcDamage`).
-- `speed_boost` (Gale Step)
-  - Intent: raises speed greatly for 2 turns.
-  - Current: has no effect. `boostTurns` and `spdMul` (×1.5) are updated, but `spdMul` is not referenced anywhere other than the initialization and the update in `tickBuffs`. The decision of who acts first only compares the plain card `spd` in `initBattle`.
-- `bond_surge` (Bond Surge)
-  - Intent: raises all parameters for 1 turn (atk, def, and spd ×1.2).
-  - Current: only partly works.
-    - atk: has no effect. `atkMul` becomes 1.2 after the skill's damage calculation, and returns to 1 at the opponent's next action (`tickBuffs` is applied to both sides). So it is not used for the user's own attack damage.
-    - def: works. `defMul` ×1.2 applies to the opponent's one attack right after, and it expires at `tickBuffs` of that action.
-    - spd: has no effect (`spdMul` is not referenced).
-- `power_strike` (Blazing Strike) is not a buff but a single hit of damage (`atk × 1.3`, piercing half of def), and works as intended.
-- The skill descriptions, including AI-generated ones, describe the effects as intended above. Note that they differ from the actual effects.
-
+- Known imbalance (outside the tuned numbers): only the partner sent into battle evolves, and a partner met in town starts as a hatchling. A player who keeps sending the same partner has a much more evolved partner than a player who chooses at random, and this explains most of the difference between the two win rates.
 ## Town and score
 
 - Each time the party arrives in town, there is one encounter with a companion (`recruitAvailable`). In the town right after resuming from a save, one encounter is also possible (`LOAD_GAME` sets it to `true`). When the party is full, the player must choose a partner to release.

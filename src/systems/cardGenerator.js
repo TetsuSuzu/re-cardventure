@@ -18,11 +18,11 @@ export const STAGES = [
 ]
 export const MAX_STAGE = STAGES.length - 1
 
-/** Rarity (a gacha at birth). mul: stat multiplier, weight: how likely it is to appear */
+/** Rarity (a gacha at birth). mul: stat multiplier (tuned with the win rate simulation), weight: how likely it is to appear */
 export const RARITIES = {
   R:   { mul: 1.0,  weight: 60 },
-  SR:  { mul: 1.08, weight: 30 },
-  SSR: { mul: 1.16, weight: 10 },
+  SR:  { mul: 1.25, weight: 30 },
+  SSR: { mul: 1.6,  weight: 10 },
 }
 
 /** Decide the rarity by gacha */

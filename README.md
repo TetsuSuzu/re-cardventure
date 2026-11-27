@@ -22,6 +22,7 @@ When a save exists, the title screen shows "Continue", which resumes from the to
 - For the battle on the road, if the party has 2 or more partners, you see the opponent's card (Opponent) and then choose which partner to send out
 - Rarity (R / SR / SSR) is decided at the encounter and never changes. What rises through evolution is the growth stage
 - The further you progress through the chapters, the stronger the CPU gets
+- Elements have advantages: water beats fire, fire beats wind, wind beats earth, earth beats water, and light and dark beat each other. A strong attack deals ×1.3 damage and a weak one ×0.8, and the battle log says "It's super effective!" or "It's not very effective...". The party select screen shows Strong, Weak, or Clash (light against dark) for each partner. In chapter 1, you never meet an opponent that is strong against your partner
 - Save data is stored in the browser's `localStorage` (it is not carried over to other devices or browsers)
 - In API mode, illustrations for the adventure scenes and card images are also generated. If an image cannot be created, the game continues without it and the card shows an element icon
 - If `VITE_LOGIN_PASSWORD` is set, a password (passphrase) entry screen appears first. The check is done in the browser, so it is only a simple gate
@@ -76,6 +77,18 @@ It works with the frontend only. When `VITE_USE_MOCK` is anything other than `fa
 npm test          # Vitest (runs the tests under src/ and server/ together)
 npm run build     # Output to dist/
 ```
+
+### Win rate simulation
+
+```bash
+node scripts/simulate-win-rate.mjs
+```
+
+It plays whole adventures with the game's own reducer and battle engine (no server and no AWS account needed) and prints the win rate of every chapter for two kinds of player: one who chooses the partner by the element relation to the opponent, and one who chooses at random. It also prints the win rate by skill, by opponent, by rarity, and by element relation.
+
+- `RUNS`: the number of adventures for each kind of player (default 20000).
+- `SEED`: the seed of the random numbers (default 1). The same `RUNS` and `SEED` always give the same output.
+- In PowerShell, set them first: `$env:RUNS = 50000; $env:SEED = 7; node scripts/simulate-win-rate.mjs`.
 
 ---
 

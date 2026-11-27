@@ -2,6 +2,7 @@ import { applyChoice, determineElement } from './lifeformLogic.js'
 import { initBattle, beginBattle, startRound, finishRound } from './battleEngine.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 import { createPartnerCard, refreshCard, evolveCard, MAX_STAGE } from './cardGenerator.js'
+import { getRelation } from './elements.js'
 
 /** Number of scenes per chapter */
 export const TOTAL_SCENES = 4
@@ -44,10 +45,27 @@ export const initialState = {
   evolution: null,         // evolution and chapter-clear info at the time of arriving in town
 }
 
-/** The further the chapters progress, the stronger the CPU gets (a strength at which the win rate of the battle on the road in chapter 1 is about 65%) */
-export function pickCpuCard(chaptersCleared) {
-  const base = MOCK_CPU_CARDS[Math.floor(Math.random() * MOCK_CPU_CARDS.length)]
-  const scale = Math.min(1.6, 0.88 + 0.12 * chaptersCleared)
+/**
+ * How strong the CPU is in each chapter: scale = min(cap, base + step * chaptersCleared).
+ * The scale multiplies hp, atk and def of the opponent. An exported object, so that the win rate simulation can try other numbers.
+ * Tuned with scripts/simulate-win-rate.mjs (see .kiro/specs/battle-balance-and-elements/balance-results.md). The cap does not bind
+ * in the first 10 chapters (the scale of chapter 10 is 1.84); it keeps later chapters from growing without limit.
+ */
+export const CPU_SCALE = { base: 0.94, step: 0.10, cap: 2.0 }
+
+/**
+ * Draw the opponent of the battle on the road. The further the chapters progress, the stronger the CPU gets (CPU_SCALE).
+ * In chapter 1 (chaptersCleared = 0), an opponent whose element is Strong against the element of a partner is not drawn,
+ * so that the first battle is not lost by the choice of the opponent alone. After that, every opponent can be drawn.
+ */
+export function pickCpuCard(chaptersCleared, partnerElements = []) {
+  let pool = MOCK_CPU_CARDS
+  if (chaptersCleared === 0) {
+    const safe = MOCK_CPU_CARDS.filter((card) => !partnerElements.some((element) => getRelation(card.element, element) === 'strong'))
+    if (safe.length > 0) pool = safe
+  }
+  const base = pool[Math.floor(Math.random() * pool.length)]
+  const scale = Math.min(CPU_SCALE.cap, CPU_SCALE.base + CPU_SCALE.step * chaptersCleared)
   return {
     ...base,
     hp:  Math.round(base.hp  * scale),
@@ -55,6 +73,9 @@ export function pickCpuCard(chaptersCleared) {
     def: Math.round(base.def * scale),
   }
 }
+
+/** The elements of the cards in the party (used to draw the opponent) */
+const partyElements = (party) => party.map((member) => member.card.element)
 
 const newAdventureLog = () => ({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), scenes: [] })
 
@@ -81,7 +102,7 @@ function syncActive(state) {
 function startBattle(state) {
   const card = refreshCard(state.card, state.lifeform)
   // If there is an opponent drawn in advance, use it; otherwise draw it here
-  const cpuCard = state.pendingCpuCard ?? pickCpuCard(state.chaptersCleared)
+  const cpuCard = state.pendingCpuCard ?? pickCpuCard(state.chaptersCleared, partyElements(state.party))
   return {
     ...state,
     card,
@@ -266,7 +287,7 @@ function reduce(state, action) {
       if (nextIndex === BATTLE_AT_SCENE && !state.battleDone) {
         // If the party has several partners, draw the opponent first and show it, then let the player choose the partner to send into battle
         return next.party.length > 1
-          ? { ...next, pendingCpuCard: pickCpuCard(state.chaptersCleared), scene: 'PARTY_SELECT' }
+          ? { ...next, pendingCpuCard: pickCpuCard(state.chaptersCleared, partyElements(next.party)), scene: 'PARTY_SELECT' }
           : startBattle({ ...next, battleDone: true })
       }
       return { ...next, scene: 'ADVENTURE' }

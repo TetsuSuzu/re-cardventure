@@ -51,6 +51,7 @@
 | Build | `npm run build` | Root (output is `dist/`) |
 | Check the build | `npm run preview` | Root |
 | Run tests | `npm test` (`vitest run`) | Root |
+| Win rate simulation | `node scripts/simulate-win-rate.mjs` | Root |
 | Start the API server | `npm run server` or `node index.js` | Root / `server/` |
 | Docker build of the API | `docker build` | Context is `server/` |
 
@@ -58,6 +59,7 @@
 - Dev servers and watch-type commands stay running, so the agent does not run them and leaves them to the user.
 - `npm test` (`vitest run`) is a command that runs and exits, so the agent may also run it.
 - Tests use the `node` environment by default. A test that needs `localStorage` writes `// @vitest-environment jsdom` at the top of the file to switch to jsdom.
+- `scripts/simulate-win-rate.mjs` plays whole adventures with `gameReducer` and prints the win rate by chapter for the best-choice player and the random-choice player, with breakdowns by skill, opponent, rarity, and element relation. It exits by itself, so the agent may run it. `RUNS` (adventures per player type, default 20000) and `SEED` (default 1; the same `RUNS` and `SEED` give the same output) control it. For tuning only, `CPU_SCALE_BASE`, `CPU_SCALE_STEP`, `CPU_SCALE_CAP`, `RARITY_SR_MUL`, `RARITY_SSR_MUL`, `ELEMENT_STRONG_MUL`, and `ELEMENT_WEAK_MUL` overwrite `CPU_SCALE`, `RARITIES`, and `EFFECTIVENESS` (elements.js) in memory; the game files are not changed. The old untracked `scripts/simulate-battle.mjs` is not used.
 - Tests do not use the dev server, the API, or Bedrock. `server/*.test.js` is also run by the root vitest (there is no need to run it separately in `server/`).
 
 ## Kiro hooks (`.kiro/hooks/`)
