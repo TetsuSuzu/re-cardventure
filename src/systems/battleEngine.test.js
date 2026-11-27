@@ -207,7 +207,8 @@ describe('a defeat inside a round', () => {
 })
 
 describe('the same actions as the engine before the round-based change', () => {
-  const effects = ['power_strike', 'speed_boost', 'wisdom_barrier', 'bond_surge', 'heal']
+  // Only skills without a buff. The buffs now work (and are counted in the owner's actions), so a battle with a buff plays differently from the old engine on purpose.
+  const effects = ['power_strike', 'heal']
   const cardArb = (name) => fc.record({
     hp: fc.integer({ min: 20, max: 200 }),
     atk: fc.integer({ min: 5, max: 90 }),
@@ -222,13 +223,12 @@ describe('the same actions as the engine before the round-based change', () => {
     return actions.map((action) => (action === 'skill' && ++skills > 2 ? 'attack' : action))
   })
 
-  /** What the comparison looks at: who did what, and the HP, buffs and status that result */
+  /** What the comparison looks at: who did what, and the HP, skill counts and status that result (the buff fields have a new shape, and no buff is used here) */
   const view = (battle) => ({
     log: battle.log,
     playerHp: battle.playerCard.currentHp,
     cpuHp: battle.cpuCard.currentHp,
     skillUsed: battle.skillUsed,
-    buffs: battle.buffs,
     status: battle.status,
   })
 
@@ -304,5 +304,199 @@ describe('the same actions as the engine before the round-based change', () => {
       'Hero attacks! Foe takes 27 damage!',
     ])
     expect(battle.turn).toBe(3)
+  })
+})
+
+describe("skill buffs are counted in the owner's actions", () => {
+  const skillOf = (effect) => ({ name: 'Skill', description: '', effect })
+  const noBuffs = { barrierTurns: 0, surgeTurns: 0, boostTurns: 0 }
+
+  /** Play a Round: the player chooses the action, and both sides act */
+  const round = (battle, action = 'attack') => finishRound(startRound(battle, action))
+
+  /** Set the buff counters of one side */
+  const withBuffs = (battle, side, buffs) => ({ ...battle, buffs: { ...battle.buffs, [side]: { ...noBuffs, ...buffs } } })
+
+  /** The last log line that reports damage to the given name, as a number */
+  const damageTo = (battle, name) => {
+    const lines = battle.log.filter((entry) => entry.includes(`${name} takes `))
+    return Number(lines.at(-1).match(/takes (\d+) damage/)[1])
+  }
+
+  /** CPU acts first / player acts first, with a hero skill of the given effect. Foe uses only normal attacks (Math.random at 0.99) */
+  const setup = (playerGoesFirst, heroEffect, overrides = {}) => beginBattle(initBattle(
+    hero({ spd: playerGoesFirst ? 90 : 40, hp: 1000, skill: skillOf(heroEffect), ...overrides }),
+    foe({ spd: playerGoesFirst ? 40 : 90 }),
+  ))
+
+  it('starts every battle with no buff', () => {
+    expect(initBattle(hero(), foe()).buffs).toEqual({ player: noBuffs, cpu: noBuffs })
+  })
+
+  describe('wisdom_barrier', () => {
+    it.each([[true], [false]])('halves the damage of the opponent next action only, and ends at the owner next action (player first: %s)', (playerGoesFirst) => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = setup(playerGoesFirst, 'wisdom_barrier')
+      // Round 1: the hero uses the skill. Its own damage is the damage of a normal attack
+      battle = round(battle, 'skill')
+      expect(battle.log).toContain('Hero uses Skill! Foe takes 27 damage!')
+      expect(battle.buffs.player.barrierTurns).toBe(1)
+      // The Foe action that comes after the skill: halved (player first: Round 1, CPU first: Round 2, which starts with the Foe)
+      if (playerGoesFirst) {
+        expect(damageTo(battle, 'Hero')).toBe(17) // round(40 * 100 / 120 * 0.5) = 17
+        expect(battle.playerCard.currentHp).toBe(1000 - 17)
+        expect(battle.buffs.player.barrierTurns).toBe(1) // It ends at the end of the hero's next action, and the Foe's actions do not count
+      } else {
+        expect(damageTo(battle, 'Hero')).toBe(33) // The Foe acted before the skill in Round 1
+        battle = startRound(battle, 'attack')
+        expect(damageTo(battle, 'Hero')).toBe(17) // The Foe acts first in Round 2, and its action is halved
+        battle = finishRound(battle)
+        expect(battle.buffs.player.barrierTurns).toBe(0) // The hero's own action ended it
+      }
+      const hpBefore = battle.playerCard.currentHp
+      battle = round(battle) // The next Foe action is not covered any more
+      expect(battle.buffs.player.barrierTurns).toBe(0)
+      expect(damageTo(battle, 'Hero')).toBe(33)
+      expect(battle.playerCard.currentHp).toBe(hpBefore - 33)
+    })
+
+    it('halves the damage of a skill too', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.1) // The CPU uses its skill
+      const strong = beginBattle(initBattle(hero({ spd: 40 }), foe({ spd: 90 })))
+      const guarded = withBuffs(strong, 'player', { barrierTurns: 1 })
+      const plain = startRound(strong, 'attack')
+      const halved = startRound(guarded, 'attack')
+      // power_strike: round(40 * 1.3 * 100 / 110) = 47, and halved: round(47.27 * 0.5) = 24
+      expect(damageTo(plain, 'Hero')).toBe(47)
+      expect(damageTo(halved, 'Hero')).toBe(24)
+    })
+
+    it('does not stack when it is used again: the count restarts', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = setup(true, 'wisdom_barrier')
+      battle = round(battle, 'skill')
+      battle = round(battle, 'skill')
+      expect(battle.buffs.player.barrierTurns).toBe(1)
+      expect(damageTo(battle, 'Hero')).toBe(17) // Halved once, not quartered
+    })
+  })
+
+  describe('speed_boost', () => {
+    it('lets a slower owner act first for the next two rounds, and no longer after that (the CPU acts first by plain speed)', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = beginBattle(initBattle(hero({ spd: 60, hp: 1000, skill: skillOf('speed_boost') }), foe({ spd: 70 })))
+      battle = startRound(battle, 'skill')
+      expect(battle.playerFirst).toBe(false) // 60 < 70 in Round 1
+      battle = finishRound(battle)
+      expect(battle.buffs.player.boostTurns).toBe(2)
+      const order = []
+      for (let i = 0; i < 3; i++) {
+        battle = startRound(battle, 'attack')
+        order.push(battle.playerFirst)
+        battle = finishRound(battle)
+      }
+      expect(order).toEqual([true, true, false]) // 60 x 1.5 = 90 >= 70 for two rounds, then 60 < 70 again
+      expect(battle.buffs.player.boostTurns).toBe(0)
+    })
+
+    it('lets a slower CPU act first for the next two rounds (the player acts first by plain speed)', () => {
+      vi.spyOn(Math, 'random').mockReturnValueOnce(0.1).mockReturnValue(NO_CPU_SKILL) // The CPU uses its skill once, in Round 1
+      let battle = beginBattle(initBattle(hero({ spd: 60, hp: 1000 }), foe({ spd: 50, skill: skillOf('speed_boost') })))
+      const order = []
+      for (let i = 0; i < 4; i++) {
+        battle = startRound(battle, 'attack')
+        order.push(battle.playerFirst)
+        battle = finishRound(battle)
+      }
+      expect(order).toEqual([true, false, false, true]) // 50 x 1.5 = 75 > 60 for two rounds, then 50 < 60 again
+    })
+
+    it('does not change the order when the owner is already first', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = setup(true, 'speed_boost')
+      const order = []
+      for (let i = 0; i < 4; i++) {
+        battle = startRound(battle, i === 0 ? 'skill' : 'attack')
+        order.push(battle.playerFirst)
+        battle = finishRound(battle)
+      }
+      expect(order).toEqual([true, true, true, true])
+    })
+  })
+
+  describe('bond_surge', () => {
+    it.each([[true], [false]])('raises defense for the opponent next action, attack for the own next action, and then ends (player first: %s)', (playerGoesFirst) => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = setup(playerGoesFirst, 'bond_surge')
+      battle = round(battle, 'skill')
+      // The skill's own damage is not changed by its buff: the same as a normal attack
+      expect(battle.log).toContain('Hero uses Skill! Foe takes 27 damage!')
+      expect(battle.buffs.player.surgeTurns).toBe(1)
+      if (playerGoesFirst) {
+        expect(damageTo(battle, 'Hero')).toBe(32) // Defense 20 x 1.2 = 24: round(40 * 100 / 124) = 32
+      } else {
+        battle = startRound(battle, 'attack') // The Foe acts first in Round 2
+        expect(damageTo(battle, 'Hero')).toBe(32)
+        battle = finishRound(battle) // The hero's attack with attack x 1.2 = 36: round(36 * 100 / 110) = 33
+        expect(damageTo(battle, 'Foe')).toBe(33)
+        expect(battle.buffs.player.surgeTurns).toBe(0)
+      }
+      if (playerGoesFirst) {
+        battle = round(battle) // Round 2: the hero's attack uses attack x 1.2, and the buff ends after it
+        expect(damageTo(battle, 'Foe')).toBe(33)
+        expect(battle.buffs.player.surgeTurns).toBe(0)
+        expect(damageTo(battle, 'Hero')).toBe(33) // The Foe's action after that is not covered any more
+      } else {
+        battle = round(battle) // Round 3: nothing is left
+        expect(damageTo(battle, 'Hero')).toBe(33)
+        expect(damageTo(battle, 'Foe')).toBe(27)
+      }
+    })
+
+    it('raises the speed by 1.2 for one order check', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+      let battle = beginBattle(initBattle(hero({ spd: 58, hp: 1000, skill: skillOf('bond_surge') }), foe({ spd: 60 })))
+      battle = round(battle, 'skill') // Round 1: 58 < 60, the Foe acts first, then the hero uses the skill
+      const order = []
+      for (let i = 0; i < 2; i++) {
+        battle = startRound(battle, 'attack')
+        order.push(battle.playerFirst)
+        battle = finishRound(battle)
+      }
+      expect(order).toEqual([true, false]) // 58 x 1.2 = 69.6 >= 60 once, then 58 < 60 again
+    })
+  })
+})
+
+describe('the order of a round without a speed buff', () => {
+  // Feature: battle-balance-and-elements, Property 6: Without a speed buff, the order of every Round is the order of the plain speeds
+  it('Property 6: playerFirst is playerCard.spd >= cpuCard.spd in every round', () => {
+    // **Validates: Requirements 1.7, 6.3**
+    const effects = ['power_strike', 'heal', 'wisdom_barrier'] // No speed_boost and no bond_surge
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 200 }),
+        fc.integer({ min: 1, max: 200 }),
+        fc.constantFrom(...effects),
+        fc.constantFrom(...effects),
+        fc.array(fc.constantFrom('attack', 'skill'), { minLength: 1, maxLength: 8 }),
+        fc.array(fc.double({ min: 0, max: 0.9999, noNaN: true }), { minLength: 8, maxLength: 20 }),
+        (playerSpd, cpuSpd, heroEffect, foeEffect, actions, rolls) => {
+          let i = 0
+          vi.spyOn(Math, 'random').mockImplementation(() => rolls[i++ % rolls.length])
+          let battle = beginBattle(initBattle(
+            hero({ spd: playerSpd, hp: 5000, skill: { name: 'S', description: '', effect: heroEffect } }),
+            foe({ spd: cpuSpd, hp: 5000, skill: { name: 'S', description: '', effect: foeEffect } }),
+          ))
+          for (const action of actions) {
+            battle = startRound(battle, action)
+            expect(battle.playerFirst).toBe(playerSpd >= cpuSpd)
+            battle = finishRound(battle)
+          }
+          vi.restoreAllMocks()
+        },
+      ),
+      { numRuns: 100 },
+    )
   })
 })
