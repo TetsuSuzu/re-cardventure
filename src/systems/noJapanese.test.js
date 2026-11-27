@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,141 +8,50 @@ import { fileURLToPath } from 'node:url'
 const JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF\u3000-\u303F\uFF00-\uFFEF]/
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const SKIP_DIRS = new Set(['node_modules', 'dist'])
-const SOURCE_EXT = new Set(['.js', '.jsx'])
-const KEYWORDS_BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do'])
 
-/** Recursively collect .js/.jsx files, skipping node_modules and dist */
-function collectSourceFiles(dir) {
+/** Extensions of the text files that are checked (Dockerfile and .env.example are matched by name) */
+const TEXT_EXT = new Set(['.js', '.jsx', '.mjs', '.css', '.md', '.json', '.yaml', '.html'])
+/** Directories that are never checked (also used by the fallback walk when git is not available) */
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.git'])
+/** Files that are never checked: Kiro's execution record and the lock file */
+const SKIP_FILES = new Set(['.kiro/specs/english-localization/tasks.meta.json'])
+const SKIP_NAMES = new Set(['package-lock.json'])
+
+/** Whether a repository-relative path (with "/" separators) is a checked text file */
+export function isCheckedFile(rel) {
+  const parts = rel.split('/')
+  const name = parts[parts.length - 1]
+  if (parts.slice(0, -1).some((dir) => SKIP_DIRS.has(dir))) return false
+  if (SKIP_FILES.has(rel) || SKIP_NAMES.has(name)) return false
+  if (name === 'Dockerfile' || name.endsWith('.env.example')) return true
+  return TEXT_EXT.has(path.extname(name))
+}
+
+/** Recursive walk used only when the files cannot be listed with git (for example in a ZIP download) */
+function walk(dir, base = '') {
   const files = []
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) files.push(...collectSourceFiles(path.join(dir, entry.name)))
-    } else if (SOURCE_EXT.has(path.extname(entry.name))) {
-      files.push(path.join(dir, entry.name))
+      if (!SKIP_DIRS.has(entry.name)) files.push(...walk(path.join(dir, entry.name), `${base}${entry.name}/`))
+    } else {
+      files.push(`${base}${entry.name}`)
     }
   }
   return files
 }
 
-/**
- * Replace comments (// and block comments, including JSX {/* *\/}) with spaces, keeping line breaks.
- * Strings, template literals and regex literals are tracked so that "//" inside them is not treated as a comment.
- * Quoted strings end at a line break, so a stray apostrophe in JSX text cannot swallow the rest of the file.
- */
-export function stripComments(src) {
-  let out = ''
-  let i = 0
-  const n = src.length
-  const templateStack = [] // brace depth at which each active ${ } started
-  let braceDepth = 0
-  let prevSig = '' // last significant (non-space) code character
-  let prevWord = '' // identifier immediately before, if any
-
-  const blank = (s) => s.replace(/[^\r\n]/g, ' ')
-
-  const readTemplateBody = () => {
-    // Reads template literal text until closing backtick or "${". i is just after the opener.
-    while (i < n) {
-      const c = src[i]
-      if (c === '\\') { out += src.slice(i, i + 2); i += 2; continue }
-      if (c === '`') { out += c; i++; prevSig = '`'; prevWord = ''; return }
-      if (c === '$' && src[i + 1] === '{') {
-        out += '${'; i += 2
-        templateStack.push(braceDepth)
-        braceDepth++
-        prevSig = '{'; prevWord = ''
-        return
-      }
-      out += c; i++
-    }
+/** Repository-relative paths of the files tracked by git (the file system is walked if git is not available) */
+function listRepositoryFiles() {
+  try {
+    const out = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    return out.split('\0').filter(Boolean)
+  } catch {
+    return walk(ROOT)
   }
-
-  while (i < n) {
-    const c = src[i]
-    const d = src[i + 1]
-
-    if (c === '/' && d === '/') {
-      let j = i
-      while (j < n && src[j] !== '\n' && src[j] !== '\r') j++
-      out += blank(src.slice(i, j)); i = j
-      continue
-    }
-    if (c === '/' && d === '*') {
-      let j = src.indexOf('*/', i + 2)
-      j = j === -1 ? n : j + 2
-      out += blank(src.slice(i, j)); i = j
-      continue
-    }
-    if (c === '"' || c === '\'') {
-      let j = i + 1
-      while (j < n && src[j] !== c && src[j] !== '\n' && src[j] !== '\r') {
-        if (src[j] === '\\') j++
-        j++
-      }
-      if (j < n && src[j] === c) j++
-      out += src.slice(i, j); i = j
-      prevSig = c; prevWord = ''
-      continue
-    }
-    if (c === '`') {
-      out += c; i++
-      readTemplateBody()
-      continue
-    }
-    if (c === '/') {
-      const isRegex = prevSig === '' || (!/[)\]}\w$'"`]/.test(prevSig)) || KEYWORDS_BEFORE_REGEX.has(prevWord)
-      if (isRegex) {
-        let j = i + 1
-        let inClass = false
-        while (j < n && src[j] !== '\n' && src[j] !== '\r') {
-          if (src[j] === '\\') { j += 2; continue }
-          if (src[j] === '[') inClass = true
-          else if (src[j] === ']') inClass = false
-          else if (src[j] === '/' && !inClass) break
-          j++
-        }
-        if (j < n && src[j] === '/') {
-          j++
-          while (j < n && /[a-z]/i.test(src[j])) j++
-          out += src.slice(i, j); i = j
-          prevSig = '/'; prevWord = ''
-          continue
-        }
-      }
-    }
-    if (c === '{') braceDepth++
-    if (c === '}') {
-      braceDepth--
-      if (templateStack.length && templateStack[templateStack.length - 1] === braceDepth) {
-        templateStack.pop()
-        out += c; i++
-        readTemplateBody()
-        continue
-      }
-    }
-    if (/[A-Za-z_$]/.test(c)) {
-      let j = i
-      while (j < n && /[\w$]/.test(src[j])) j++
-      prevWord = src.slice(i, j)
-      out += prevWord; i = j
-      prevSig = 'a'
-      continue
-    }
-    if (!/\s/.test(c)) { prevSig = c; prevWord = '' }
-    out += c; i++
-  }
-  return out
-}
-
-/** Remove HTML comments, keeping line breaks */
-function stripHtmlComments(html) {
-  return html.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\r\n]/g, ' '))
 }
 
 /** Lines of text that contain Japanese_Text, as "file:line: text" */
-function findViolations(file, text) {
-  const rel = path.relative(ROOT, file).split(path.sep).join('/')
+function findViolations(rel, text) {
   const violations = []
   text.split(/\r?\n/).forEach((line, idx) => {
     if (JAPANESE_RE.test(line)) violations.push(`${rel}:${idx + 1}: ${line.trim()}`)
@@ -149,48 +59,36 @@ function findViolations(file, text) {
   return violations
 }
 
-describe('stripComments', () => {
-  it('removes line, block and JSX comments but keeps strings with comment-like text', () => {
-    const src = [
-      'const url = \'http://example.com/*x*/\' // trailing',
-      '/* block',
-      'comment */ const b = "a"',
-      'const re = /\'\\/\\/[//]/g',
-      'const t = `x ${ \'//y\' } // z`',
-      '<p>{/* jsx */}text</p>',
-    ].join('\n')
-    const out = stripComments(src)
-    expect(out).toContain('\'http://example.com/*x*/\'')
-    expect(out).not.toContain('trailing')
-    expect(out).not.toContain('block')
-    expect(out).toContain('const b = "a"')
-    expect(out).toContain('/\'\\/\\/[//]/g')
-    expect(out).toContain('`x ${ \'//y\' } // z`')
-    expect(out).not.toContain('jsx')
-    expect(out).toContain('text</p>')
-    expect(out.split('\n')).toHaveLength(src.split('\n').length)
+describe('which files are checked', () => {
+  it('includes source, documents, config and infrastructure files', () => {
+    for (const rel of ['README.md', 'package.json', 'index.html', 'src/App.jsx', 'src/index.css', 'server/index.js', 'server/Dockerfile',
+      'server/.env.example', '.env.example', 'infra/schedule.yaml', '.kiro/hooks/check-gitignore.mjs', '.kiro/steering/tech.md']) {
+      expect(isCheckedFile(rel), rel).toBe(true)
+    }
   })
 
-  it('detects Japanese in strings and JSX text but not in comments', () => {
+  it('excludes the Kiro execution record, the lock file and generated folders', () => {
+    for (const rel of ['.kiro/specs/english-localization/tasks.meta.json', 'package-lock.json', 'server/package-lock.json',
+      'node_modules/pkg/index.js', 'dist/assets/index.js', 'LICENSE']) {
+      expect(isCheckedFile(rel), rel).toBe(false)
+    }
+  })
+
+  it('finds a Japanese character in a comment line and reports the line number', () => {
     const jp = '\u3042'
-    expect(findViolations(ROOT, stripComments(`// ${jp}\nconst a = 1`))).toEqual([])
-    expect(findViolations(ROOT, stripComments(`const a = '${jp}'`))).toHaveLength(1)
-    expect(findViolations(ROOT, stripComments(`<p>${jp}</p>`))).toHaveLength(1)
-    expect(findViolations(ROOT, stripComments(`const a = \`\${x} ${jp}\``))).toHaveLength(1)
+    expect(findViolations('a.js', `const a = 1 // ${jp}\nconst b = 2`)).toEqual([`a.js:1: const a = 1 // ${jp}`])
+    expect(findViolations('a.js', 'const a = 1\n// plain English')).toEqual([])
   })
 })
 
-describe('no Japanese text remains in player-facing source', () => {
-  it('has no Japanese in string literals or JSX text under src/ and server/', () => {
-    const files = [...collectSourceFiles(path.join(ROOT, 'src')), ...collectSourceFiles(path.join(ROOT, 'server'))]
+describe('no Japanese text remains in the repository', () => {
+  it('has no Japanese in any checked text file, comments included', () => {
+    const files = listRepositoryFiles().filter(isCheckedFile)
     expect(files.length).toBeGreaterThan(0)
-    const violations = files.flatMap((file) => findViolations(file, stripComments(fs.readFileSync(file, 'utf8'))))
-    expect(violations, `Japanese text found:\n${violations.join('\n')}`).toEqual([])
-  })
-
-  it('has no Japanese in the visible text or attribute values of index.html', () => {
-    const file = path.join(ROOT, 'index.html')
-    const violations = findViolations(file, stripHtmlComments(fs.readFileSync(file, 'utf8')))
+    const violations = files.flatMap((rel) => {
+      const file = path.join(ROOT, rel)
+      return fs.existsSync(file) ? findViolations(rel, fs.readFileSync(file, 'utf8')) : []
+    })
     expect(violations, `Japanese text found:\n${violations.join('\n')}`).toEqual([])
   })
 })
