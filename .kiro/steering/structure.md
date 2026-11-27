@@ -84,11 +84,11 @@
 - `App.jsx` and `scenes/` import each other (a circular reference, but it causes no problem at runtime).
 
 ## Checkpoints when making changes
-- When changing the card or stat formulas, see `cardGenerator.js`; for battle, `battleEngine.js`; for chapter length and difficulty, `gameState.js` (`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`).
+- When changing the card or stat formulas, see `cardGenerator.js`; for battle, `battleEngine.js`; for chapter length and difficulty, `gameState.js` (`TOTAL_SCENES`, `BATTLE_AT_SCENE`, `pickCpuCard`, `CPU_SCALE`). After changing a number that affects the win rate (`CPU_SCALE`, `RARITIES`, the element multipliers, the opponents, the buffs), run `node scripts/simulate-win-rate.mjs` with seeds 1 and 2 and compare with `.kiro/specs/battle-balance-and-elements/balance-results.md`.
 - When changing how the battle on the road starts (`CHOOSE_OPTION` → `PARTY_SELECT` / `startBattle`), keep the opponent `pendingCpuCard` shown in party select and the opponent actually fought the same (`gameState.test.js` verifies this).
 - When changing the fields that are saved, raise `VERSION` in `saveData.js` (currently 3). There is no migration, and old data whose `VERSION` does not match is discarded. To carry data over, add migration to `loadGame`.
 - When adding or changing display names (elements, traits, stages, rarities, default skill names, and so on), edit `displayNames.js`.
-- When adding a new element or trait, update the identifier allow lists in both `lifeformLogic.js` (`ELEMENT_IDS` / `TRAIT_IDS`) and `server/validators.js`, and add the display name to `displayNames.js`.
+- When adding a new element or trait, update the identifier allow lists in both `lifeformLogic.js` (`ELEMENT_IDS` / `TRAIT_IDS`) and `server/validators.js`, and add the display name to `displayNames.js`. A new element also needs its row in `ELEMENT_CHART` (`elements.js`), and at least one opponent of that element in both mock data files (`mockData.test.js` and `server/mockData.test.js` check this).
 - Do not produce horizontal scrolling even at smartphone width (360px). Do not change the `width` of `.card--sm/md/lg`; change how the screen CSS lays things out to fit. The current handling is as follows.
   - `EvolutionScene.css`: at 600px and below, the cards before and after evolution are stacked vertically (`.evolution-scene__cards` is `flex-direction: column`, and the arrow is rotated 90 degrees).
   - `TownScene.css`: at 640px and below, the party list (`.town-scene__party-list`) becomes 1 column. `.card--sm` (170px) does not fit in 3 columns.
