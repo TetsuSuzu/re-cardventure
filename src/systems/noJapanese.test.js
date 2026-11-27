@@ -10,7 +10,7 @@ const JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF\u3000-\u303F\uFF00-\uFFEF]/
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** Extensions of the text files that are checked (Dockerfile and .env.example are matched by name) */
-const TEXT_EXT = new Set(['.js', '.jsx', '.mjs', '.css', '.md', '.json', '.yaml', '.html'])
+const TEXT_EXT = new Set(['.js', '.jsx', '.mjs', '.css', '.md', '.json', '.yaml', '.html', '.sh'])
 /** Directories that are never checked (also used by the fallback walk when git is not available) */
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git'])
 /** Files that are never checked: Kiro's execution record and the lock file */
@@ -62,7 +62,7 @@ function findViolations(rel, text) {
 describe('which files are checked', () => {
   it('includes source, documents, config and infrastructure files', () => {
     for (const rel of ['README.md', 'package.json', 'index.html', 'src/App.jsx', 'src/index.css', 'server/index.js', 'server/Dockerfile',
-      'server/.env.example', '.env.example', 'infra/schedule.yaml', '.kiro/hooks/check-gitignore.mjs', '.kiro/steering/tech.md']) {
+      'server/.env.example', '.env.example', 'infra/template.yaml', 'infra/deploy.sh', '.kiro/hooks/check-gitignore.mjs', '.kiro/steering/tech.md']) {
       expect(isCheckedFile(rel), rel).toBe(true)
     }
   })

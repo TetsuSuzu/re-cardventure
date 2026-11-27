@@ -9,8 +9,9 @@
 - Tests use Vitest (`^3.2.7`) + fast-check (`^4.11.0`) + jsdom (`^31.0.1`). Run them with `npm test` (`vitest run`). The configuration is `vitest.config.js` (`esbuild.jsx` is `'automatic'` in order to read `.jsx`). Components are tested by rendering them with `react-dom/server`.
 
 ## Backend (`server/`)
-- Node.js (the Dockerfile uses `node:22-alpine`) + Express 4 (`^4.19.2`). ESM with its own `package.json`.
-- Dependencies: `@aws-sdk/client-bedrock-runtime` (`^3.600.0`), `cors` (`^2.8.5`), `dotenv` (`^16.4.5`), `express` (`^4.19.2`).
+- Node.js 22 (the Lambda runtime is `nodejs22.x`) + Express 4 (`^4.19.2`). ESM with its own `package.json`.
+- Dependencies: `@aws-sdk/client-bedrock-runtime` (`^3.600.0`), `cors` (`^2.8.5`), `dotenv` (`^16.4.5`), `express` (`^4.19.2`), `serverless-http` (`^3.2.0`).
+- The same Express app runs locally and on AWS Lambda. `server/index.js` exports the app (`export default app`) and opens a port only when `AWS_LAMBDA_FUNCTION_NAME` is not set. `server/lambda.js` wraps the app with `serverless-http` and exports `handler` (the Lambda handler is `lambda.handler`).
 - Amazon Bedrock (the default region for text is `ap-northeast-1`)
   - Text: `jp.anthropic.claude-haiku-4-5-20251001-v1:0` (changeable with `BEDROCK_TEXT_MODEL`). The Claude 3.5 Sonnet in README/docs is an old description.
   - The text client reads `AWS_REGION` when `bedrock.js` is loaded. `dotenv.config()` in `index.js` runs after that, so `AWS_REGION` in `server/.env` is not applied to the text client (an OS environment variable is applied. This comes from reading the code and has not been verified on a real machine).
@@ -20,7 +21,7 @@
     - Building the request and parsing the response are in `server/stableImage.js` (pure functions that do not depend on the AWS SDK. Tested by `stableImage.test.js`). It throws an exception when `finish_reasons[0]` is anything other than `null` (a filter or an inference error) or when there is no image.
     - JPEG is used because a PNG becomes 1–2 MB per image in base64 and quickly overflows localStorage (about 5 MB) (an estimate from a comment in `stableImage.js`, not a measurement).
     - On failure (a filter, no access to the model, and so on), it continues without an image. The route returns `imageBase64: null`, and the card shows the element-icon placeholder.
-    - The ECS task role needs `bedrock:InvokeModel` on the target model in us-west-2 (the task role definition is not in this repository, so the actual permission is unconfirmed).
+    - The Lambda execution role needs `bedrock:InvokeModel` on the target model in us-west-2. The role created by `infra/template.yaml` allows it; an existing role passed with `ROLE_ARN` must allow it as well.
     - Titan Image Generator v2, which was used before, was removed because it could not be used in either Tokyo or N. Virginia.
 - API (`server/index.js` mounts `routes/` at `/api/story`, `/api/card`, and `/api/image`):
   - `GET  /api/health` (returns `{ status: 'ok' }`)
@@ -34,13 +35,15 @@
 - The prompts are in `server/prompts.js` (all English; the image prompt is also English). The AI response is turned into JSON by `extractJson`.
 - The prompts avoid violent words that tend to trigger Bedrock guardrails.
 - The AI is made to return the element and the choice type as internal identifiers, and `server/validators.js` (`sanitizeElement` / `sanitizeChoiceType` / `sanitizeTrait`) corrects them against the allow lists.
-- JSON body limit is 10mb. CORS allows localhost:5173, 127.0.0.1:5173, and `FRONTEND_ORIGINS` (comma-separated).
-- Dockerfile (`server/`): `node:22-alpine`, `npm ci --omit=dev`, runs `node index.js` as the non-root `node` user, `EXPOSE 3001`.
+- JSON body limit is 10mb. CORS allows localhost:5173, 127.0.0.1:5173, and `FRONTEND_ORIGINS` (comma-separated). On Amplify the API is on the same origin, so CORS matters only for local development.
 
 ## Infrastructure
-- Frontend: AWS Amplify (also set the `VITE_*` variables in the Amplify environment variables).
-- API: ECS Fargate (authenticated with an IAM role; no AWS keys are needed in production). Through ALB / CloudFront (in the order CloudFront → ALB → ECS. This is from the deploy section of the README; the only infrastructure definition in this repository is `infra/schedule.yaml`).
-- `infra/schedule.yaml` (CloudFormation. Parameters `ClusterName` = `re-cardventure`, `ServiceName` = `re-cardventure-api`): runs ECS only on weekdays from 9:00 to 21:00 JST. Every day at 21:00 EventBridge Scheduler sets `DesiredCount=0`, and every day at 9:00 it calls a Lambda (Python 3.12), which sets `DesiredCount=1` except on weekends and holidays (determined with the Cabinet Office holiday CSV). If fetching the holidays fails, starting up takes priority. The ALB and the like are not stopped, and while it is stopped the frontend shows the maintenance screen.
+- Defined by the SAM template `infra/template.yaml` and deployed by `infra/deploy.sh` (steps in `docs/deploy.md`). There are no always-on resources.
+- Frontend: AWS Amplify Hosting, deployed manually as a zip of `dist/` (no Git connection). `infra/deploy.sh` builds it in API mode (`VITE_USE_MOCK=false`, `VITE_API_BASE_URL` empty, `VITE_LOGIN_PASSWORD` from the environment). A rewrite rule of the Amplify app forwards `/api/*` to the API Gateway URL, so the API is on the same origin. Amplify basic auth is optional (parameters `BasicAuthUser` / `BasicAuthPassword`).
+- API: API Gateway HTTP API (route `ANY /{proxy+}`, throttling `ThrottleRate` 5 / `ThrottleBurst` 10 by default, no authentication) → AWS Lambda (`${Prefix}-api`, Node.js 22, 512 MB, 30-second timeout) → Amazon Bedrock. Lambda uses its execution role; no AWS keys are needed on AWS. The role is created by the stack, or an existing one is passed with `ROLE_ARN`.
+- `infra/build.sh` builds the Lambda package into `build/server` (the `.js` files and `routes/` of `server/` without tests, and `npm ci --omit=dev`). `build/` is ignored by git. `*.sh` files keep LF line endings (`.gitattributes`).
+- Removing the basic auth parameters from the stack does not turn basic auth off on an Amplify app where it was enabled; run `aws amplify update-app --app-id <id> --no-enable-basic-auth` as well.
+- Do not write account IDs, ARNs, URLs, or passwords into the repository. `infra/deploy.sh` takes them from environment variables.
 
 ## Commands
 
@@ -53,12 +56,15 @@
 | Run tests | `npm test` (`vitest run`) | Root |
 | Win rate simulation | `node scripts/simulate-win-rate.mjs` | Root |
 | Start the API server | `npm run server` or `node index.js` | Root / `server/` |
-| Docker build of the API | `docker build` | Context is `server/` |
+| Build the Lambda package | `bash infra/build.sh` | Root (output is `build/server`) |
+| Deploy to AWS (do not run without being asked) | `bash infra/deploy.sh` | Root (settings from environment variables, see `docs/deploy.md`) |
 
 - The dev server proxies `/api` to `http://localhost:3001` (`vite.config.js`. `base` is `'./'`).
 - Dev servers and watch-type commands stay running, so the agent does not run them and leaves them to the user.
 - `npm test` (`vitest run`) is a command that runs and exits, so the agent may also run it.
 - Tests use the `node` environment by default. A test that needs `localStorage` writes `// @vitest-environment jsdom` at the top of the file to switch to jsdom.
+- `server/lambda.test.js` loads the Express app, so the server dependencies must be installed (`npm install` in `server/`). It never opens a port (it replaces `http.Server.prototype.listen` with a spy).
+- `bash infra/deploy.sh` and `sam deploy` change an AWS account, so the agent does not run them unless the user asks.
 - `scripts/simulate-win-rate.mjs` plays whole adventures with `gameReducer` and prints the win rate by chapter for the best-choice player and the random-choice player, with breakdowns by skill, opponent, rarity, and element relation. It exits by itself, so the agent may run it. `RUNS` (adventures per player type, default 20000) and `SEED` (default 1; the same `RUNS` and `SEED` give the same output) control it. For tuning only, `CPU_SCALE_BASE`, `CPU_SCALE_STEP`, `CPU_SCALE_CAP`, `RARITY_SR_MUL`, `RARITY_SSR_MUL`, `ELEMENT_STRONG_MUL`, and `ELEMENT_WEAK_MUL` overwrite `CPU_SCALE`, `RARITIES`, and `EFFECTIVENESS` (elements.js) in memory; the game files are not changed. The old untracked `scripts/simulate-battle.mjs` is not used.
 - Tests do not use the dev server, the API, or Bedrock. `server/*.test.js` is also run by the root vitest (there is no need to run it separately in `server/`).
 

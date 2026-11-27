@@ -37,8 +37,13 @@ app.use('/api/card',  cardRouter)
 app.use('/api/image', imageRouter)
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
 
-app.listen(PORT, () => {
-  const hasKey = !!process.env.AWS_ACCESS_KEY_ID
-  console.log(`✅ Re:Cardventure server running on http://localhost:${PORT}`)
-  console.log(`   AWS Key: ${hasKey ? '✅ configured' : '⚠️  not set (Bedrock unavailable)'}`)
-})
+// On AWS Lambda the handler in lambda.js serves the app, so do not open a port there.
+if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  app.listen(PORT, () => {
+    const hasKey = !!process.env.AWS_ACCESS_KEY_ID
+    console.log(`✅ Re:Cardventure server running on http://localhost:${PORT}`)
+    console.log(`   AWS Key: ${hasKey ? '✅ configured' : '⚠️  not set (Bedrock unavailable)'}`)
+  })
+}
+
+export default app

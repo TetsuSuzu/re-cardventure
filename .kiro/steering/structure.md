@@ -4,10 +4,11 @@
 
 ```
 /
-├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example, LICENSE (MIT)
+├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example, .gitignore, .gitattributes (*.sh keeps LF), LICENSE (MIT)
 ├─ dist/                 Build output (do not edit)
-├─ docs/                 basic-design.md, detailed-design.md (contain old descriptions. The code is the source of truth)
-├─ infra/schedule.yaml   ECS operating schedule (CloudFormation)
+├─ build/                Lambda package built by infra/build.sh (ignored by git)
+├─ docs/                 basic-design.md, detailed-design.md (contain old descriptions. The code is the source of truth), deploy.md (deploying to AWS with SAM)
+├─ infra/                template.yaml (SAM: Amplify Hosting, API Gateway HTTP API, Lambda, IAM role), build.sh (Lambda package), deploy.sh (deploy with environment variables)
 ├─ scripts/              simulate-win-rate.mjs: the win rate simulation (plays whole adventures with gameReducer; see tech.md)
 ├─ .kiro/
 │   ├─ steering/         product.md, tech.md, structure.md (this document)
@@ -15,7 +16,9 @@
 │   └─ specs/            english-localization / image-generation-stable-core / adventure-illustration-and-partner-panel / party-select-opponent-preview
 │                        Each folder has requirements.md, design.md, tasks.md, .config.kiro. tasks.meta.json (Kiro's task execution record) exists only in english-localization
 ├─ server/               API server (separate package.json)
-│   ├─ index.js          Express startup, CORS, route registration, /api/health
+│   ├─ index.js          Express app, CORS, route registration, /api/health. Exports the app; opens a port only when AWS_LAMBDA_FUNCTION_NAME is not set
+│   ├─ lambda.js         AWS Lambda entry point (serverless-http). Handler: lambda.handler
+│   ├─ lambda.test.js    Tests for lambda.js and index.js (needs npm install in server/; never opens a port)
 │   ├─ bedrock.js        Bedrock calls (invokeText / invokeImage / extractJson)
 │   ├─ stableImage.js    Request building and response parsing for Stable Image Core (pure functions that do not depend on the AWS SDK)
 │   ├─ stableImage.test.js  Tests for stableImage.js
@@ -25,10 +28,10 @@
 │   ├─ validators.js     Allow lists and sanitizing of AI output (sanitizeElement / sanitizeChoiceType / sanitizeTrait)
 │   ├─ validators.test.js  Tests for validators.js
 │   ├─ routes/           story.js, card.js, image.js
-│   └─ Dockerfile, .dockerignore, .env.example
+│   └─ .env.example
 └─ src/
     ├─ main.jsx, App.jsx, index.css
-    ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair
+    ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair. LoginScene.test.js (the login screen is shown only when VITE_LOGIN_PASSWORD is set) sits next to them
     ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them. ElementRelation (the Strong / Weak / Clash badge of the party select screen) is one of them
     └─ systems/          Logic that does not depend on the UI
         ├─ gameState.js      Reducer, initialState, and the rules for chapters / towns / the party
@@ -47,7 +50,7 @@
 ```
 
 ## Tests
-- Vitest (`vitest.config.js`). `npm test` (`vitest run`) runs `src/**/*.test.js` and `server/**/*.test.js`. The default is the node environment, and a test that needs localStorage writes `// @vitest-environment jsdom` at the top (currently only `saveData.test.js`).
+- Vitest (`vitest.config.js`). `npm test` (`vitest run`) runs `src/**/*.test.js` and `server/**/*.test.js`. The default is the node environment, and a test that needs localStorage writes `// @vitest-environment jsdom` at the top (currently `saveData.test.js` and `LoginScene.test.js`).
 - Use `fast-check` for property-based tests.
 - `.jsx` components are transformed with `esbuild.jsx: 'automatic'` in `vitest.config.js`, turned into HTML with `renderToStaticMarkup` from `react-dom/server`, and verified (`LifeformPanel.test.js`).
 - `src/systems/noJapanese.test.js` checks that no Japanese text remains in the text files tracked by git (`.js`, `.jsx`, `.mjs`, `.css`, `.md`, `.json`, `.yaml`, `.html`, `Dockerfile`, `.env.example`), comments included. It excludes `.kiro/specs/english-localization/tasks.meta.json`, `node_modules`, `dist`, and `package-lock.json`.

@@ -3,7 +3,7 @@ import { gameReducer, initialState } from './systems/gameState'
 import { apiUrl } from './systems/apiClient'
 import { saveGame } from './systems/saveData'
 import MaintenanceScene from './scenes/MaintenanceScene'
-import LoginScene, { isAuthenticated } from './scenes/LoginScene'
+import LoginScene, { needsLogin } from './scenes/LoginScene'
 import TitleScene     from './scenes/TitleScene'
 import EncounterScene from './scenes/EncounterScene'
 import AdventureScene from './scenes/AdventureScene'
@@ -29,7 +29,7 @@ const SCENES = {
 
 const HEALTH_TIMEOUT_MS = 8000
 
-/** API health check. false while it is stopped (maintenance at night or on holidays) */
+/** API health check. false while the API cannot be reached (the maintenance screen is shown) */
 async function checkApiAvailable() {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
@@ -49,7 +49,7 @@ export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState)
   const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
   const [apiStatus, setApiStatus] = useState(useMock ? 'up' : 'checking') // 'checking' | 'up' | 'down'
-  const [loggedIn, setLoggedIn]   = useState(isAuthenticated())
+  const [loggedIn, setLoggedIn]   = useState(() => !needsLogin())
   const [justLoggedIn, setJustLoggedIn] = useState(false)
 
   const recheck = useCallback(async () => {
