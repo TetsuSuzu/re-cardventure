@@ -13,6 +13,11 @@
 //   wisdom_barrier (1): halves the damage that the owner takes from the opponent's next action
 //   speed_boost    (2): the owner's speed x 1.5 in the order check of the next two rounds
 //   bond_surge     (1): the owner's attack, defense and speed x 1.2
+//
+// Element advantages: every damaging action is multiplied by 1.3 (Strong), 0.8 (Weak) or 1.0 (see elements.js).
+// The battle log gets one more line after the damage line of a Strong or a Weak action.
+
+import { getRelation, getEffectiveness } from './elements.js'
 
 /**
  * Initialize the battle state. Nobody acts yet: both sides are at full HP and only the first-move message is in the log.
@@ -58,23 +63,34 @@ function mitigation(def) {
   return 100 / (100 + def)
 }
 
-/** Damage calculation (the buffs are the ones that are active during the action) */
-function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
+/**
+ * Damage calculation. The buffs are the ones that are active during the action.
+ * The effectiveness of the two elements, the barrier and the mitigation are multiplied before the single rounding, and the minimum is 1.
+ */
+export function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
   const atkVal = attacker.atk * atkMul(attackerBuffs)
   const defVal = defender.def * defMul(defenderBuffs)
   const barrier = defenderBuffs.barrierTurns > 0 ? 0.5 : 1
+  const effect = getEffectiveness(attacker.element, defender.element)
   if (isSkill) {
     switch (attacker.skill.effect) {
       case 'power_strike':
         // A powerful blow that pierces half of the defense (about 1.5 to 1.7 times a normal attack)
-        return Math.max(1, Math.round(atkVal * 1.3 * mitigation(defVal / 2) * barrier))
+        return Math.max(1, Math.round(atkVal * 1.3 * mitigation(defVal / 2) * barrier * effect))
       case 'heal':
         return 0
       default:
-        return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier))
+        return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier * effect))
     }
   }
-  return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier))
+  return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier * effect))
+}
+
+/** Add the line that tells the player that an action was Strong or Weak (nothing for a Neutral action) */
+function logEffectiveness(log, attacker, defender) {
+  const relation = getRelation(attacker.element, defender.element)
+  if (relation === 'strong') log.push("It's super effective!")
+  if (relation === 'weak') log.push("It's not very effective...")
 }
 
 /** The owner has acted once: every buff that covered this action has one action less to cover */
@@ -119,12 +135,14 @@ function playerAct(battle, action) {
       const dmg = calcDamage(playerCard, cpuCard, true, buffs.player, buffs.cpu)
       newCpuCard.currentHp -= dmg
       newLog.push(`${playerCard.name} uses ${playerCard.skill.name}! ${cpuCard.name} takes ${dmg} damage!`)
+      logEffectiveness(newLog, playerCard, cpuCard)
       ownBuffs = applySkillBuff(ownBuffs, effect)
     }
   } else {
     const dmg = calcDamage(playerCard, cpuCard, false, buffs.player, buffs.cpu)
     newCpuCard.currentHp -= dmg
     newLog.push(`${playerCard.name} attacks! ${cpuCard.name} takes ${dmg} damage!`)
+    logEffectiveness(newLog, playerCard, cpuCard)
   }
 
   // Win/loss check
@@ -171,12 +189,14 @@ function cpuAct(battle) {
       const dmg = calcDamage(cpuCard, playerCard, true, buffs.cpu, buffs.player)
       newPlayerCard.currentHp -= dmg
       newLog.push(`${cpuCard.name} uses ${cpuCard.skill.name}! ${playerCard.name} takes ${dmg} damage!`)
+      logEffectiveness(newLog, cpuCard, playerCard)
       ownBuffs = applySkillBuff(ownBuffs, effect)
     }
   } else {
     const dmg = calcDamage(cpuCard, playerCard, false, buffs.cpu, buffs.player)
     newPlayerCard.currentHp -= dmg
     newLog.push(`${cpuCard.name} attacks! ${playerCard.name} takes ${dmg} damage!`)
+    logEffectiveness(newLog, cpuCard, playerCard)
   }
 
   let status = battle.status

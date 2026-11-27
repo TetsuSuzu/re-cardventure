@@ -153,6 +153,9 @@ describe('start of the battle on the road', () => {
 
   const act = (state, type, payload) => gameReducer(state, { type, payload })
 
+  /** The log lines that report an action (an advantage adds one more line, so the length of the log is not the number of actions) */
+  const actionLines = (battle) => battle.log.filter((entry) => /( attacks!| uses )/.test(entry))
+
   // Ironwall Golem is slower than any partner (spd 20), and Windblade Sylph is faster (spd 95)
   const cases = [
     ['the player acts first', 'Ironwall Golem', true],
@@ -194,7 +197,7 @@ describe('start of the battle on the road', () => {
     const begun = act(enterBattle(opponentName), 'START_BATTLE')
 
     const middle = act(begun, 'BATTLE_ACTION', 'attack')
-    expect(middle.battle.log).toHaveLength(2) // Only the side that acts first has acted
+    expect(actionLines(middle.battle)).toHaveLength(1) // Only the side that acts first has acted
     expect(middle.battle.isPlayerTurn).toBe(false)
     expect(middle.battle.round.next).toBe(playerGoesFirst ? 'cpu' : 'player')
     if (playerGoesFirst) {
@@ -208,7 +211,7 @@ describe('start of the battle on the road', () => {
     expect(act(middle, 'BATTLE_ACTION', 'skill').battle).toBe(middle.battle)
 
     const end = act(middle, 'FINISH_ROUND')
-    expect(end.battle.log).toHaveLength(3)
+    expect(actionLines(end.battle)).toHaveLength(2)
     expect(end.battle.playerCard.currentHp).toBeLessThan(end.battle.playerCard.hp)
     expect(end.battle.cpuCard.currentHp).toBeLessThan(end.battle.cpuCard.hp)
     expect(end.battle.isPlayerTurn).toBe(true)

@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import fc from 'fast-check'
-import { initBattle, beginBattle, startRound, finishRound } from './battleEngine.js'
+import { initBattle, beginBattle, startRound, finishRound, calcDamage } from './battleEngine.js'
+import { getRelation } from './elements.js'
+import { ELEMENT_IDS } from './lifeformLogic.js'
 import * as legacy from './fixtures/legacyBattleEngine.js'
 
 /** A battle card with fixed numbers (spd decides who acts first in every round) */
@@ -217,6 +219,10 @@ describe('the same actions as the engine before the round-based change', () => {
     effect: fc.constantFrom(...effects),
   }).map(({ effect, ...stats }) => makeCard(name, { ...stats, skill: { name: 'Skill', description: '', effect } }))
 
+  /** Two elements that are in a Neutral relation both ways (the same element, or elements that are not related) */
+  const neutralPairArb = fc.tuple(fc.constantFrom(...ELEMENT_IDS), fc.constantFrom(...ELEMENT_IDS))
+    .filter(([a, b]) => getRelation(a, b) === 'neutral' && getRelation(b, a) === 'neutral')
+
   /** Each skill can be used twice, so a third Skill is replaced by an Attack (the old engine and the new one handle the limit message the same way) */
   const actionsArb = fc.array(fc.constantFrom('attack', 'skill'), { minLength: 1, maxLength: 10 }).map((actions) => {
     let skills = 0
@@ -275,9 +281,13 @@ describe('the same actions as the engine before the round-based change', () => {
       fc.property(
         cardArb('Hero'),
         cardArb('Foe'),
+        neutralPairArb,
         actionsArb,
         fc.array(fc.double({ min: 0, max: 0.9999, noNaN: true }), { minLength: 20, maxLength: 40 }),
-        (player, cpu, actions, rolls) => {
+        (heroCard, foeCard, [heroElement, foeElement], actions, rolls) => {
+          // Cases with an advantage or a buff are left out on purpose: they change the result of the battle, as the requirements say
+          const player = { ...heroCard, element: heroElement }
+          const cpu = { ...foeCard, element: foeElement }
           const counter = { index: 0 }
           const nextRoll = () => rolls[counter.index++ % rolls.length]
           const oldViews = playOld(player, cpu, actions, nextRoll)
@@ -498,5 +508,108 @@ describe('the order of a round without a speed buff', () => {
       ),
       { numRuns: 100 },
     )
+  })
+})
+
+describe('element advantages', () => {
+  const water = (overrides) => hero({ element: 'water', ...overrides })
+  const fire  = (overrides) => foe({ element: 'fire', ...overrides })
+  const noBuffs = { barrierTurns: 0, surgeTurns: 0, boostTurns: 0 }
+
+  /** The player is faster, so the player acts first; the hero deals 27 and the foe deals 33 with neutral elements */
+  const play = (heroCard, foeCard) => finishRound(startRound(beginBattle(initBattle({ ...heroCard, spd: 90 }, { ...foeCard, spd: 40 })), 'attack'))
+
+  it('multiplies the damage of a Strong action by 1.3 and adds the line after the damage line', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const end = play(water(), fire())
+    // Hero (water) attacks Foe (fire): round(30 * 100 / 110 * 1.3) = 35. Foe attacks Hero: fire is Weak against water: round(40 * 100 / 120 * 0.8) = 27
+    expect(end.log).toEqual([
+      'You move first!',
+      'Hero attacks! Foe takes 35 damage!',
+      "It's super effective!",
+      'Foe attacks! Hero takes 27 damage!',
+      "It's not very effective...",
+    ])
+    expect(end.cpuCard.currentHp).toBe(120 - 35)
+    expect(end.playerCard.currentHp).toBe(100 - 27)
+  })
+
+  it('applies the multiplier to the CPU too, and to a skill', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1) // The CPU uses its skill
+    const end = play(hero({ element: 'fire' }), foe({ element: 'water' })) // The foe is water: Strong against the fire hero
+    // The foe (water, power_strike) against the hero (fire): round(40 * 1.3 * 100 / 110 * 1.3) = 61
+    expect(end.log.slice(-2)).toEqual(['Foe uses Blazing Strike! Hero takes 61 damage!', "It's super effective!"])
+  })
+
+  it('adds nothing for a Neutral action or for heal', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const neutral = play(hero({ element: 'fire' }), foe({ element: 'fire' }))
+    expect(neutral.log.every((entry) => !entry.includes('effective'))).toBe(true)
+    const healer = { name: 'Heal', description: '', effect: 'heal' }
+    const healed = finishRound(startRound(beginBattle(initBattle(
+      water({ spd: 90, skill: healer, hp: 100 }), fire({ spd: 40 }),
+    )), 'skill'))
+    expect(healed.log.some((entry) => entry.startsWith('Hero uses Heal'))).toBe(true)
+    expect(healed.log.filter((entry) => entry.includes('effective'))).toEqual([expect.stringContaining('not very')]) // Only the Foe's attack, not the heal
+  })
+
+  it('puts the line before the defeat line', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const battle = beginBattle(initBattle(water({ spd: 90 }), fire({ spd: 40 })))
+    const weak = { ...battle, cpuCard: { ...battle.cpuCard, currentHp: 20 } }
+    const after = startRound(weak, 'attack')
+    expect(after.log.slice(-3)).toEqual(['Hero attacks! Foe takes 35 damage!', "It's super effective!", 'Foe is defeated!'])
+  })
+
+  it('treats light and dark as Strong for both sides (a Clash)', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const end = play(hero({ element: 'light' }), foe({ element: 'dark' }))
+    expect(end.log.filter((entry) => entry === "It's super effective!")).toHaveLength(2)
+    expect(end.cpuCard.currentHp).toBe(120 - 35) // round(30 * 100 / 110 * 1.3)
+    expect(end.playerCard.currentHp).toBe(100 - 43) // round(40 * 100 / 120 * 1.3)
+  })
+
+  // Feature: battle-balance-and-elements, Property 5: Damage is at least 1 and follows the relation
+  it('Property 5: the damage is at least 1, and Strong >= Neutral >= Weak for the same numbers', () => {
+    // **Validates: Requirements 2.6, 2.7, 8.1**
+    const effects = [null, 'power_strike', 'speed_boost', 'wisdom_barrier', 'bond_surge']
+    const buffsArb = fc.record({
+      barrierTurns: fc.integer({ min: 0, max: 1 }),
+      surgeTurns: fc.integer({ min: 0, max: 1 }),
+      boostTurns: fc.integer({ min: 0, max: 2 }),
+    })
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 300 }), // atk (0 is allowed: the minimum is still 1)
+        fc.integer({ min: 0, max: 300 }), // def
+        fc.constantFrom(...effects),
+        buffsArb,
+        buffsArb,
+        fc.constantFrom(...ELEMENT_IDS),
+        fc.constantFrom(...ELEMENT_IDS),
+        (atk, def, effect, attackerBuffs, defenderBuffs, attackerElement, defenderElement) => {
+          const card = (element, stats) => ({ element, ...stats, skill: { name: 'S', description: '', effect: effect ?? 'power_strike' } })
+          const damage = (a, d) => calcDamage(card(a, { atk, def: 0 }), card(d, { atk: 0, def }), effect !== null, attackerBuffs, defenderBuffs)
+          const any = damage(attackerElement, defenderElement)
+          expect(Number.isInteger(any)).toBe(true)
+          expect(any).toBeGreaterThanOrEqual(1)
+          // The same numbers with a Strong pair (water > fire), a Neutral pair (fire, fire) and a Weak pair (fire, water)
+          const strong = damage('water', 'fire')
+          const neutral = damage('fire', 'fire')
+          const weak = damage('fire', 'water')
+          expect(strong).toBeGreaterThanOrEqual(neutral)
+          expect(neutral).toBeGreaterThanOrEqual(weak)
+          expect(weak).toBeGreaterThanOrEqual(1)
+        },
+      ),
+      { numRuns: 200 },
+    )
+  })
+
+  it('gives the old damage for a Neutral relation without buffs', () => {
+    const a = { element: 'fire', atk: 30, skill: { effect: 'power_strike' } }
+    const d = { element: 'fire', def: 10 }
+    expect(calcDamage(a, d, false, noBuffs, noBuffs)).toBe(27) // round(30 * 100 / 110)
+    expect(calcDamage(a, d, true, noBuffs, noBuffs)).toBe(37)  // round(30 * 1.3 * 100 / 105)
   })
 })
