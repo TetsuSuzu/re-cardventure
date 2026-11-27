@@ -27,7 +27,7 @@ export default function TownScene() {
     <div className="town-scene">
       <div className="town-scene__inner">
         <header className="town-scene__header">
-          <h1>🏘️ Town</h1>
+          <h1>Town</h1>
           <span className="town-scene__saved">✓ Autosaved</span>
         </header>
 

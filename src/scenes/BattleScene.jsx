@@ -59,10 +59,10 @@ export default function BattleScene() {
 
   /** Text on the right side of the header: whose action is up (the buttons are enabled only on "Your Turn") */
   const turnLabel = () => {
-    if (status !== 'ongoing') return status === 'playerWin' ? '🎉 Victory!' : '💀 Defeat'
-    if (!started) return '⚔️ Get Ready'
-    if (round) return round.next === 'cpu' ? "⏳ Opponent's Turn" : '⚔️ Your Move'
-    return '⚔️ Your Turn'
+    if (status !== 'ongoing') return status === 'playerWin' ? 'Victory!' : 'Defeat'
+    if (!started) return 'Get Ready'
+    if (round) return round.next === 'cpu' ? "Opponent's Turn" : 'Your Move'
+    return 'Your Turn'
   }
 
   return (
@@ -75,7 +75,7 @@ export default function BattleScene() {
       {/* Encounter message: makes it clear that a battle has started */}
       <section className="battle-scene__intro">
         <p className="battle-scene__kicker">Chapter {state.chaptersCleared + 1} · Encounter</p>
-        <h1 className="battle-scene__title">⚔️ {cpuCard.name} Appears!</h1>
+        <h1 className="battle-scene__title">{cpuCard.name} Appears!</h1>
       </section>
 
       <div className="battle-scene__body">

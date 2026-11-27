@@ -35,7 +35,7 @@ export default function EvolutionScene() {
     <div className="evolution-scene">
       <div className="evolution-scene__inner">
         <p className="evolution-scene__kicker">Chapter {summary.chapter} Cleared</p>
-        <h1 className="evolution-scene__title">🏘️ Arrived in Town!</h1>
+        <h1 className="evolution-scene__title">Arrived in Town!</h1>
 
         <div className="evolution-scene__main">
         <div className="evolution-scene__cards">
