@@ -21,7 +21,7 @@ export default function ResultScene() {
       <div className="result-scene__inner">
         {/* Win or loss */}
         <div className={`result-scene__verdict result-scene__verdict--${isWin ? 'win' : 'lose'}`}>
-          {isWin ? '🎉 Victory!' : '💀 Defeat'}
+          {isWin ? 'Victory!' : 'Defeat'}
         </div>
 
         <p className="result-scene__sub">
