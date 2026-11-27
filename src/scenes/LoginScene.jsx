@@ -9,16 +9,6 @@ export function isAuthenticated() {
   return sessionStorage.getItem(STORAGE_KEY) === 'ok'
 }
 
-/**
- * Whether the login screen has to be shown. Without a password (VITE_LOGIN_PASSWORD empty or not set) it is never shown,
- * so a site that is already protected by Amplify basic auth does not ask the player to log in twice.
- * The session storage is read only when a password is set.
- */
-export function needsLogin(password = CORRECT_PASSWORD, authenticated = isAuthenticated) {
-  if (!password) return false
-  return !authenticated()
-}
-
 /** Log out (call it when needed) */
 export function logout() {
   sessionStorage.removeItem(STORAGE_KEY)
