@@ -28,7 +28,7 @@ describe('win rate simulation script', () => {
     expect(stdout).toContain('Random choice')
     expect(stdout.match(/Chapter  Battles    Wins  Win rate/g)).toHaveLength(2)
     expect(stdout.match(/Average of chapters 2 to 10/g)).toHaveLength(2)
-    for (const heading of ['By skill of the partner', 'By opponent card', 'By rarity of the partner card', 'By element relation']) {
+    for (const heading of ['By skill of the partner', 'By opponent card', 'By rarity of the partner card', 'By element relation', 'By growth stage of the partner sent into battle']) {
       expect(stdout.match(new RegExp(heading, 'g')), heading).toHaveLength(2)
     }
     // 40 adventures, one battle in each chapter: every chapter has 40 battles

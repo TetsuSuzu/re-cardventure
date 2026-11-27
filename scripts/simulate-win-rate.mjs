@@ -20,7 +20,7 @@
 // - Two player types choose the partner for the battle: "best" (by the element relation to the opponent) and "random".
 
 import { gameReducer, initialState, CPU_SCALE, TOTAL_SCENES, MAX_PARTY } from '../src/systems/gameState.js'
-import { RARITIES } from '../src/systems/cardGenerator.js'
+import { RARITIES, STAGES } from '../src/systems/cardGenerator.js'
 import { CHOICE_EFFECTS } from '../src/systems/lifeformLogic.js'
 import { MOCK_LIFEFORMS } from '../src/systems/mockData.js'
 import { getRelation, isClash, EFFECTIVENESS } from '../src/systems/elements.js'
@@ -108,8 +108,8 @@ const newTally = () => ({ battles: 0, wins: 0 })
 function newResults() {
   return {
     chapters: Array.from({ length: MAX_CHAPTERS + 1 }, newTally),
-    late: { skill: new Map(), opponent: new Map(), rarity: new Map(), relation: new Map() },   // chapters 2 to 10
-    all:  { skill: new Map(), opponent: new Map(), rarity: new Map(), relation: new Map() },   // chapters 1 to 10
+    late: { skill: new Map(), opponent: new Map(), rarity: new Map(), relation: new Map(), stage: new Map() },   // chapters 2 to 10
+    all:  { skill: new Map(), opponent: new Map(), rarity: new Map(), relation: new Map(), stage: new Map() },   // chapters 1 to 10
     stuck: 0,
   }
 }
@@ -128,12 +128,14 @@ function addToMap(map, key, win) {
 function describeBattle(battle) {
   const { playerCard, cpuCard } = battle
   const relation = isClash(playerCard.element, cpuCard.element) ? 'clash' : getRelation(playerCard.element, cpuCard.element)
-  return { skill: playerCard.skill.effect, opponent: cpuCard.name, rarity: playerCard.rarity, relation }
+  // The growth stage of the partner sent into battle, as '<index> <id>' so that the rows sort in order
+  const stage = `${playerCard.stage} ${STAGES[playerCard.stage]?.id ?? 'unknown'}`
+  return { skill: playerCard.skill.effect, opponent: cpuCard.name, rarity: playerCard.rarity, relation, stage }
 }
 
 function record(results, chapter, info, win) {
   add(results.chapters[chapter], win)
-  for (const group of ['skill', 'opponent', 'rarity', 'relation']) {
+  for (const group of ['skill', 'opponent', 'rarity', 'relation', 'stage']) {
     addToMap(results.all[group], info[group], win)
     if (chapter >= 2) addToMap(results.late[group], info[group], win)
   }
@@ -206,11 +208,13 @@ function printBreakdown(title, all, late) {
   console.log(`\n${title}`)
   const keys = [...all.keys()].sort()
   const width = Math.max(...keys.map((key) => key.length), 8)
-  console.log(`${'Group'.padEnd(width)}  Battles  Win rate  Chapters 2-10: battles  Win rate`)
+  const totalAll = [...all.values()].reduce((sum, t) => sum + t.battles, 0)
+  const totalLate = [...late.values()].reduce((sum, t) => sum + t.battles, 0)
+  console.log(`${'Group'.padEnd(width)}  Battles   Share  Win rate  Chapters 2-10: battles   Share  Win rate`)
   for (const key of keys) {
     const a = all.get(key)
     const l = late.get(key) ?? newTally()
-    console.log(`${key.padEnd(width)}  ${String(a.battles).padStart(7)}  ${pct(a.wins, a.battles)}  ${String(l.battles).padStart(24)}  ${pct(l.wins, l.battles)}`)
+    console.log(`${key.padEnd(width)}  ${String(a.battles).padStart(7)}  ${pct(a.battles, totalAll)}  ${pct(a.wins, a.battles)}  ${String(l.battles).padStart(24)}  ${pct(l.battles, totalLate)}  ${pct(l.wins, l.battles)}`)
   }
 }
 
@@ -232,4 +236,5 @@ for (const player of PLAYERS) {
   printBreakdown('By opponent card', results.all.opponent, results.late.opponent)
   printBreakdown('By rarity of the partner card', results.all.rarity, results.late.rarity)
   printBreakdown('By element relation of the partner to the opponent (clash = light and dark)', results.all.relation, results.late.relation)
+  printBreakdown('By growth stage of the partner sent into battle (the share is the distribution of the stages)', results.all.stage, results.late.stage)
 }
