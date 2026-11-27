@@ -1,5 +1,25 @@
 # Re:Cardventure
 
+Submission for [Kiroween 2026](https://kiroween.devpost.com/).
+
+## Overview
+
+A browser game that fuses a text adventure with a trading card game, using generative AI. You start with a partner (an AI-generated lifeform), and raise it as you adventure together. Each chapter has four scenes; your choices grow the partner's stats and can change its element. After the second scene you battle a CPU opponent, and when you reach town your partner evolves. Up to three partners can join your party, and each partner becomes a card that exists only once in the world.
+
+## Category
+
+Resurrection (reviving the classic text-adventure genre, such as *Kamaitachi no Yoru*)
+
+## Demo
+
+- Live app: https://main.d34mg3yliypua2.amplifyapp.com/
+
+- Demo video (under 3 minutes, YouTube): [link to be added]
+
+- Test account: a login password is required. It is given in the submission form, not in this README.
+
+---
+
 > **"Your adventure creates a card that exists only once in the world."**
 
 A web game that fuses a text adventure with a trading card game, using generative AI.
