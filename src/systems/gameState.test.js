@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import fc from 'fast-check'
-import { gameReducer, initialState, BATTLE_AT_SCENE } from './gameState.js'
+import { gameReducer, initialState, BATTLE_AT_SCENE, pickCpuCard } from './gameState.js'
 import { createPartnerCard } from './cardGenerator.js'
-import { determineElement } from './lifeformLogic.js'
+import { determineElement, ELEMENT_IDS } from './lifeformLogic.js'
+import { getRelation } from './elements.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 
 /** Build one partner with the real functions */
@@ -261,6 +262,85 @@ describe('start of the battle on the road', () => {
   it('ignores START_BATTLE, BATTLE_ACTION and FINISH_ROUND when there is no battle', () => {
     for (const type of ['START_BATTLE', 'BATTLE_ACTION', 'FINISH_ROUND']) {
       expect(gameReducer(initialState, { type, payload: 'attack' })).toEqual(initialState)
+    }
+  })
+})
+
+describe('the opponent of chapter 1', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  // Feature: battle-balance-and-elements, Property 7: The opponent of chapter 1 is never Strong against the first Partner
+  it('Property 7: is never Strong against the element of the first partner, for any draw', () => {
+    // **Validates: Requirements 4.5, 8.4**
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...ELEMENT_IDS),
+        fc.double({ min: 0, max: 0.9999, noNaN: true }),
+        (element, roll) => {
+          vi.spyOn(Math, 'random').mockReturnValue(roll)
+          const opponent = pickCpuCard(0, [element])
+          vi.restoreAllMocks()
+          expect(getRelation(opponent.element, element)).not.toBe('strong')
+        },
+      ),
+      { numRuns: 300 },
+    )
+  })
+
+  it('removes only the opponents that are Strong against the partner (a dark partner never meets light, a light partner never meets dark)', () => {
+    const drawn = (element) => {
+      const elements = new Set()
+      for (let i = 0; i < 60; i++) {
+        vi.spyOn(Math, 'random').mockReturnValue(i / 60)
+        elements.add(pickCpuCard(0, [element]).element)
+        vi.restoreAllMocks()
+      }
+      return elements
+    }
+    expect(drawn('fire').has('water')).toBe(false)   // water is Strong against fire
+    expect(drawn('fire').size).toBe(5)                // The other five can be drawn
+    expect(drawn('dark').has('light')).toBe(false)
+    expect(drawn('light').has('dark')).toBe(false)
+    expect(drawn('water').has('earth')).toBe(false)
+    expect(drawn('wind').has('fire')).toBe(false)
+  })
+
+  it('is not restricted without partner elements, and not restricted after chapter 1', () => {
+    const drawn = (chaptersCleared, elements) => {
+      const set = new Set()
+      for (let i = 0; i < 60; i++) {
+        vi.spyOn(Math, 'random').mockReturnValue(i / 60)
+        set.add(pickCpuCard(chaptersCleared, elements).element)
+        vi.restoreAllMocks()
+      }
+      return set
+    }
+    expect(drawn(1, ['fire']).size).toBe(6) // Every one of the six opponents can be drawn after chapter 1
+    expect(drawn(5, ['fire', 'dark']).size).toBe(6)
+    expect(drawn(0, []).size).toBe(6)
+  })
+
+  it('gives the elements of the party when the opponent is drawn for the party select screen', () => {
+    for (let i = 0; i < 60; i++) {
+      const state = makeStateBeforeBattle(2, 0)
+      vi.spyOn(Math, 'random').mockReturnValue(i / 60)
+      const picking = choose(state)
+      vi.restoreAllMocks()
+      const elements = picking.party.map((member) => member.card.element)
+      for (const element of elements) expect(getRelation(picking.pendingCpuCard.element, element)).not.toBe('strong')
+    }
+  })
+
+  it('gives the element of the partner when the battle starts directly with one partner', () => {
+    for (let i = 0; i < 60; i++) {
+      const state = makeStateBeforeBattle(1, 0)
+      vi.spyOn(Math, 'random').mockReturnValue(i / 60)
+      const battling = choose(state)
+      vi.restoreAllMocks()
+      expect(battling.scene).toBe('BATTLE')
+      expect(getRelation(battling.battle.cpuCard.element, battling.card.element)).not.toBe('strong')
     }
   })
 })
