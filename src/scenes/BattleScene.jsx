@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useGame } from '../App'
 import CardViewer from '../components/CardViewer'
 import './BattleScene.css'
 
-/** Pause before the CPU acts (the opening move after Start Battle, and the gap after the player's action) */
+/** Pause between the two actions of a round (the side that moves first acts, then the other side acts after this delay) */
 const CPU_DELAY_MS = 1200
 
 function HpBar({ current, max, color }) {
@@ -20,8 +20,6 @@ function HpBar({ current, max, color }) {
 export default function BattleScene() {
   const { state, dispatch } = useGame()
   const { battle } = state
-  const [cpuWaiting, setCpuWaiting] = useState(false)
-  const [starting, setStarting] = useState(false) // The CPU moves first: waiting for its opening move after Start Battle
   const logRef = useRef(null)
 
   useEffect(() => {
@@ -39,37 +37,32 @@ export default function BattleScene() {
   }, [battle?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!starting) return undefined
-    // Show "Opponent's Turn" for a moment, then let the CPU make its opening move
-    const timer = setTimeout(() => {
-      dispatch({ type: 'START_BATTLE' })
-      setStarting(false)
-    }, CPU_DELAY_MS)
+    // The first side has acted: wait a moment, then let the other side act and end the round
+    if (!battle?.round || battle.status !== 'ongoing') return undefined
+    const timer = setTimeout(() => dispatch({ type: 'FINISH_ROUND' }), CPU_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [starting]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [battle?.round, battle?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!battle) return null
 
-  const { playerCard, cpuCard, isPlayerTurn, log, skillUsed, status, started } = battle
+  const { playerCard, cpuCard, isPlayerTurn, log, skillUsed, status, started, round } = battle
 
   const handleStart = () => {
-    if (started || starting) return
-    if (isPlayerTurn) dispatch({ type: 'START_BATTLE' })
-    else setStarting(true)
+    if (started) return
+    dispatch({ type: 'START_BATTLE' })
   }
 
   const handleAction = (action) => {
-    if (!started || !isPlayerTurn || cpuWaiting || status !== 'ongoing') return
-    setCpuWaiting(true)
+    if (!started || !isPlayerTurn || status !== 'ongoing') return
     dispatch({ type: 'BATTLE_ACTION', payload: action })
-    setTimeout(() => setCpuWaiting(false), CPU_DELAY_MS)
   }
 
-  /** Text on the right side of the header */
+  /** Text on the right side of the header: whose action is up (the buttons are enabled only on "Your Turn") */
   const turnLabel = () => {
     if (status !== 'ongoing') return status === 'playerWin' ? '🎉 Victory!' : '💀 Defeat'
-    if (!started) return starting ? "⏳ Opponent's Turn" : '⚔️ Get Ready'
-    return isPlayerTurn ? '⚔️ Your Turn' : "⏳ Opponent's Turn"
+    if (!started) return '⚔️ Get Ready'
+    if (round) return round.next === 'cpu' ? "⏳ Opponent's Turn" : '⚔️ Your Move'
+    return '⚔️ Your Turn'
   }
 
   return (
@@ -118,14 +111,14 @@ export default function BattleScene() {
               <button
                 className="btn battle-scene__action-btn"
                 onClick={() => handleAction('attack')}
-                disabled={!isPlayerTurn || cpuWaiting || status !== 'ongoing'}
+                disabled={!isPlayerTurn || status !== 'ongoing'}
               >
                 ⚔️ Attack
               </button>
               <button
                 className="btn battle-scene__action-btn battle-scene__action-btn--skill"
                 onClick={() => handleAction('skill')}
-                disabled={!isPlayerTurn || cpuWaiting || skillUsed.player >= 2 || status !== 'ongoing'}
+                disabled={!isPlayerTurn || skillUsed.player >= 2 || status !== 'ongoing'}
               >
                 ✨ Skill
                 <span className="battle-scene__skill-count">{2 - skillUsed.player} left</span>
@@ -135,7 +128,6 @@ export default function BattleScene() {
             <button
               className="btn btn--primary battle-scene__action-btn battle-scene__start-btn"
               onClick={handleStart}
-              disabled={starting}
             >
               ⚔️ Start Battle
             </button>

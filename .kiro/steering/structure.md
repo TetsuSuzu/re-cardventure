@@ -31,7 +31,7 @@
     ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them
     └─ systems/          Logic that does not depend on the UI
         ├─ gameState.js      Reducer, initialState, and the rules for chapters / towns / the party
-        ├─ battleEngine.js   Battle calculation
+        ├─ battleEngine.js   Battle calculation and the rules of a round (initBattle / beginBattle / startRound / finishRound)
         ├─ cardGenerator.js  Card generation, stats, and evolution
         ├─ lifeformLogic.js  Growth from choices and element determination
         ├─ cardService.js    Fetching the assets attached to a card (name, image)
@@ -40,6 +40,7 @@
         ├─ displayNames.js   Display name tables, element icons/colors, getDisplayName(category, id)
         ├─ saveData.js       localStorage save (saveGame/loadGame/clearSave)
         ├─ mockData.js       Mock data (lifeforms, scenes, CPU cards. English)
+        ├─ fixtures/         legacyBattleEngine.js: a frozen copy of the engine before the round-based change. A reference for battleEngine.test.js only; the app does not import it
         └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / saveData / noJapanese / illustrationService)
 ```
 

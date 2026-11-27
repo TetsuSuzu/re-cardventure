@@ -69,8 +69,8 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 
 ## Battle (`battleEngine.js`)
 
-- Turn-based 1 vs 1. The side with the higher `spd` goes first (the player on a tie). The actions are "Attack" or "Skill". Each side can use a skill up to 2 times per battle.
-- The battle does not start by itself. The battle screen shows an encounter message ("Chapter N · Encounter" and "⚔️ <opponent name> Appears!"), both sides at full HP, and who moves first. `initBattle` creates this state (`started: false`) and ignores actions. The player presses "Start Battle", which dispatches `START_BATTLE` and runs `beginBattle`. When the player moves first, nothing else happens. When the CPU moves first, the screen shows "Opponent's Turn" for 1.2 seconds and then the CPU makes its opening move once. `START_BATTLE` is ignored once the battle has started.
+- Round-based 1 vs 1. In one round the player chooses "Attack" or "Skill", and then both sides act once. The order inside a round is fixed when the battle is created: the player acts first if `playerCard.spd >= cpuCard.spd`, otherwise the CPU acts first. So a CPU that acts first plays CPU → player → CPU → player → … Each side can use a skill up to 2 times per battle. If a side is defeated inside a round, the battle ends there and the other side does not act.
+- The battle does not start by itself, and a round is played in steps (rules in `battleEngine.js`, waiting in `BattleScene.jsx`). The battle screen shows an encounter message ("Chapter N · Encounter" and "⚔️ <opponent name> Appears!"), both sides at full HP, and who acts first. `initBattle` creates this state (`started: false`). The player presses "Start Battle", which dispatches `START_BATTLE` and runs `beginBattle`; nobody acts, and the header shows "⚔️ Your Turn". When the player chooses an action, `BATTLE_ACTION` runs `startRound`, and the side that acts first acts. After `CPU_DELAY_MS` (1.2 seconds) in `BattleScene`, `FINISH_ROUND` runs `finishRound`, the other side acts, and the round ends ("⚔️ Your Turn" again). While the round is open the buttons are disabled and the header shows who is up next ("⏳ Opponent's Turn" or "⚔️ Your Move"). `startRound` is ignored while a round is open, and `finishRound` is ignored when no round is open, so no action is processed twice.
 - Mitigation rate `100 / (100 + def)`. A normal attack deals `atk × mitigation rate` (halved under a barrier, minimum 1). `power_strike` deals `atk × 1.3` and pierces half of def.
 - Skills other than `power_strike` (`speed_boost` / `wisdom_barrier` / `bond_surge`) deal damage with the same formula as a normal attack (a barrier does not apply) and apply a buff at the same time.
 - Skill buffs (see "Buff intent and current behavior" below for the intent and the current behavior).
@@ -87,7 +87,7 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 
 ### Buff intent and current behavior (known defect)
 
-The cause is that `applyPlayerAction` / `cpuTurn` call `tickBuffs` for both sides on every single action. In addition, `tickBuffs` computes `atkMul` / `defMul` / `spdMul` from the value before the turn count is decremented. A 1-turn buff expires right after the action that used the skill. `atkMul` is updated after the damage calculation at the time the skill is used. The following is the behavior as read from `battleEngine.js` and has not been verified on a real machine. The same applies when the CPU side uses a skill.
+The cause is that `playerAct` / `cpuAct` call `tickBuffs` for both sides on every single action. In addition, `tickBuffs` computes `atkMul` / `defMul` / `spdMul` from the value before the turn count is decremented. A 1-turn buff expires right after the action that used the skill. `atkMul` is updated after the damage calculation at the time the skill is used. The following is the behavior as read from `battleEngine.js` and has not been verified on a real machine. The same applies when the CPU side uses a skill.
 
 - `wisdom_barrier` (Sage’s Ward)
   - Intent: halves the damage taken by the user for 1 turn.
@@ -95,7 +95,7 @@ The cause is that `applyPlayerAction` / `cpuTurn` call `tickBuffs` for both side
   - Note: even if it did remain, the halving applies only to normal attacks (there is no barrier handling in the skill branch of `calcDamage`).
 - `speed_boost` (Gale Step)
   - Intent: raises speed greatly for 2 turns.
-  - Current: has no effect. `boostTurns` and `spdMul` (×1.5) are updated, but `spdMul` is not referenced anywhere other than the initialization and the update in `tickBuffs`. The first-move decision only compares the plain card `spd` in `initBattle`.
+  - Current: has no effect. `boostTurns` and `spdMul` (×1.5) are updated, but `spdMul` is not referenced anywhere other than the initialization and the update in `tickBuffs`. The decision of who acts first only compares the plain card `spd` in `initBattle`.
 - `bond_surge` (Bond Surge)
   - Intent: raises all parameters for 1 turn (atk, def, and spd ×1.2).
   - Current: only partly works.
