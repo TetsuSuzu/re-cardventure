@@ -201,8 +201,8 @@ Before using an AWS account, check with your AWS administrator about permission 
 
 ## Documentation
 
-- [Basic design](./docs/基本設計書.md)
-- [Detailed design](./docs/詳細設計書.md)
+- [Basic design](./docs/basic-design.md)
+- [Detailed design](./docs/detailed-design.md)
 - [`.kiro/steering/`](./.kiro/steering/): Product overview, tech stack, and folder structure. Kept in line with the current code
 - [`.kiro/specs/`](./.kiro/specs/): Requirements, design, and tasks for each feature
 - [`infra/schedule.yaml`](./infra/schedule.yaml): The ECS operating schedule

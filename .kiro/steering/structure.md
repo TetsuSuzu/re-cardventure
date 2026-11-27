@@ -6,7 +6,7 @@
 /
 ├─ index.html, vite.config.js, vitest.config.js, package.json, .env.example, LICENSE (MIT)
 ├─ dist/                 Build output (do not edit)
-├─ docs/                 基本設計書.md, 詳細設計書.md (contain old descriptions. The code is the source of truth)
+├─ docs/                 basic-design.md, detailed-design.md (contain old descriptions. The code is the source of truth)
 ├─ infra/schedule.yaml   ECS operating schedule (CloudFormation)
 ├─ .kiro/
 │   ├─ steering/         product.md, tech.md, structure.md (this document)
