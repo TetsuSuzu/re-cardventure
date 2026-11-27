@@ -145,34 +145,47 @@
   background: linear-gradient(to top, var(--color-bg) 70%, transparent);
 }
 
-.battle-scene__action-btn {
-  min-width: 160px;
-  padding: 12px 24px;
+/*
+ * Rounded pills of the same size (44px is the smallest comfortable touch target), grouped in the middle of the screen.
+ * The selectors start with .btn because index.css (the shared .btn rules) is loaded after this file (main.jsx imports App first).
+ */
+.btn.battle-scene__action-btn {
+  height: 44px;
+  min-width: 140px;
+  padding: 0 22px;
+  border-radius: 999px;
   font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  position: relative;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
-.battle-scene__action-btn--skill {
+/* Skill: a secondary button with a yellow outline */
+.btn.battle-scene__action-btn--skill {
   border-color: var(--color-wisdom);
+  background: rgba(255, 230, 109, 0.08);
   color: var(--color-wisdom);
 }
 
-.battle-scene__action-btn--skill:hover:not(:disabled) {
-  box-shadow: 0 0 16px rgba(255,230,109,0.4);
+.btn.battle-scene__action-btn--skill:hover:not(:disabled) {
+  background: rgba(255, 230, 109, 0.18);
+  box-shadow: 0 0 16px rgba(255, 230, 109, 0.4);
 }
 
 .battle-scene__skill-count {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 99px;
-  font-size: 0.65rem;
-  padding: 1px 6px;
-  color: var(--color-text-sub);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
 }
+
+/* While a button cannot be pressed (during a round, or no skill uses left): faded, no glow, and no lift on hover */
+.btn.battle-scene__action-btn:disabled,
+.btn.battle-scene__action-btn:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.btn.battle-scene__action-btn.btn--primary:disabled { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.btn.battle-scene__action-btn--skill:disabled { background: rgba(255, 230, 109, 0.08); border-color: var(--color-wisdom); color: var(--color-wisdom); }
 
 /* Put yourself (left) and the opponent (right) side by side, with the log and buttons below, to fit on one screen */
 .battle-scene__body {

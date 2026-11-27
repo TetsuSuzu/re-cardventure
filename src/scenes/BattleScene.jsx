@@ -109,19 +109,20 @@ export default function BattleScene() {
           {started ? (
             <>
               <button
-                className="btn battle-scene__action-btn"
+                className="btn btn--primary battle-scene__action-btn"
                 onClick={() => handleAction('attack')}
                 disabled={!isPlayerTurn || status !== 'ongoing'}
               >
                 ⚔️ Attack
               </button>
+              {/* The number of skill uses left is part of the label (×0 when none is left, and the button is disabled) */}
               <button
                 className="btn battle-scene__action-btn battle-scene__action-btn--skill"
                 onClick={() => handleAction('skill')}
                 disabled={!isPlayerTurn || skillUsed.player >= 2 || status !== 'ongoing'}
+                aria-label={`Skill, ${2 - skillUsed.player} left`}
               >
-                ✨ Skill
-                <span className="battle-scene__skill-count">{2 - skillUsed.player} left</span>
+                ✨ Skill <span className="battle-scene__skill-count">×{2 - skillUsed.player}</span>
               </button>
             </>
           ) : (
