@@ -1,7 +1,7 @@
 {
   "name": "re-cardventure",
   "version": "0.1.0",
-  "description": "テキストアドベンチャー × トレーディングカード Webゲーム",
+  "description": "Text adventure x trading card web game",
   "type": "module",
   "scripts": {
     "dev": "vite",

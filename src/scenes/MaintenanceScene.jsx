@@ -1,6 +1,6 @@
 import './MaintenanceScene.css'
 
-/** API が停止中（夜間・休日など）に表示する画面 */
+/** Screen shown while the API is stopped (at night, on holidays, etc.) */
 export default function MaintenanceScene({ onRetry, checking }) {
   return (
     <div className="maintenance-scene">

@@ -6,15 +6,15 @@ const client = new BedrockRuntimeClient({ region: process.env.AWS_REGION ?? 'ap-
 let imageClient = null
 
 /**
- * 画像生成用のクライアント(テキスト生成とは別リージョン)。
- * index.js の dotenv 読み込みより先にこのファイルが評価されるため、環境変数は初回の呼び出し時に読む。
+ * Client for image generation (a region separate from text generation).
+ * This file is evaluated before the dotenv load in index.js, so the environment variable is read at the first call.
  */
 function getImageClient() {
   imageClient ??= new BedrockRuntimeClient({ region: process.env.BEDROCK_IMAGE_REGION ?? DEFAULT_IMAGE_REGION })
   return imageClient
 }
 
-/** テキスト生成(既定は Claude Haiku 4.5。BEDROCK_TEXT_MODEL で変更可) */
+/** Text generation (the default is Claude Haiku 4.5. Changeable with BEDROCK_TEXT_MODEL) */
 export async function invokeText(prompt) {
   const body = JSON.stringify({
     anthropic_version: 'bedrock-2023-05-31',
@@ -32,7 +32,7 @@ export async function invokeText(prompt) {
   return parsed.content[0].text
 }
 
-/** Stable Image Core で画像生成(data URL を返す。失敗時は例外) */
+/** Generate an image with Stable Image Core (returns a data URL. Throws on failure) */
 export async function invokeImage(prompt) {
   const command = new InvokeModelCommand({
     modelId: process.env.BEDROCK_IMAGE_MODEL ?? DEFAULT_IMAGE_MODEL,
@@ -45,7 +45,7 @@ export async function invokeImage(prompt) {
   return parseImageResponse(parsed)
 }
 
-/** AIレスポンスからJSONブロックを抽出 */
+/** Extract the JSON block from the AI response */
 export function extractJson(text) {
   const match = text.match(/```json\s*([\s\S]*?)```/) ?? text.match(/\{[\s\S]*\}/)
   return match ? (match[1] ?? match[0]).trim() : text.trim()

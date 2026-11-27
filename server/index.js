@@ -13,7 +13,7 @@ dotenv.config({ path: join(__dirname, '.env') })
 const app  = express()
 const PORT = process.env.PORT ?? 3001
 
-// 許可オリジン: ローカル開発用の既定値 + 環境変数 FRONTEND_ORIGINS（カンマ区切り、例: https://main.xxxx.amplifyapp.com）
+// Allowed origins: the defaults for local development + the environment variable FRONTEND_ORIGINS (comma-separated, e.g. https://main.xxxx.amplifyapp.com)
 const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -25,7 +25,7 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: (origin, callback) => {
-    // オリジンなし（curl・ヘルスチェック等）は許可、ブラウザーは許可リストで判定
+    // Requests without an origin (curl, health checks, etc.) are allowed; browsers are judged by the allow list
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
     return callback(null, false)
   },

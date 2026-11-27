@@ -1,38 +1,38 @@
-# プロダクト概要 (Re:Cardventure)
+# Product overview (Re:Cardventure)
 
-テキストアドベンチャーとカードバトルを組み合わせたブラウザゲーム。AI 生命体の「相棒」を連れて章単位で冒険し、選択肢で能力値を育て、街に着くたびに相棒が進化する。クリア条件・エンディングはなく、章を無限に繰り返してスコアを伸ばす。
+A browser game that combines a text adventure with card battles. The player takes an AI lifeform "partner" on chapter-by-chapter adventures, grows its stats through choices, and the partner evolves each time the party reaches a town. There is no clear condition or ending; the player repeats chapters endlessly to raise the score.
 
-> 仕様の正は `src/systems/` と `server/` のコード。`README.md` と `docs/` には古い記述(CARD_REVEAL シーン、冒険終了時のカード生成、CSS Modules、テキストモデルが Claude 3.5 Sonnet のまま、など)が残っているため、食い違う場合はコードを優先する。
+> The source of truth for the specification is the code in `src/systems/` and `server/`. `README.md` and `docs/` still contain old descriptions (the CARD_REVEAL scene, card generation at the end of an adventure, CSS Modules, the text model still being Claude 3.5 Sonnet, and so on). When they differ, the code takes priority.
 
-## ゲームの流れ
+## Game flow
 
-`state.scene` の値: `TITLE / ENCOUNTER / ADVENTURE / PARTY_SELECT / BATTLE / RESULT / EVOLUTION / TOWN` (`src/App.jsx` の `SCENES`)
+Values of `state.scene`: `TITLE / ENCOUNTER / ADVENTURE / PARTY_SELECT / BATTLE / RESULT / EVOLUTION / TOWN` (`SCENES` in `src/App.jsx`)
 
 ```
-TITLE → ENCOUNTER(最初の相棒と出会う) → ADVENTURE
-  ADVENTURE: 1章 = 4シーン(TOTAL_SCENES)。2シーンこなした時点(BATTLE_AT_SCENE)で道中バトル
-    手持ち2体以上 → PARTY_SELECT(相手を先に見せる) → BATTLE → RESULT → ADVENTURE
-    手持ち1体     → BATTLE → RESULT → ADVENTURE
-  4シーン終了 → EVOLUTION(街に到着・進化) → TOWN
-TOWN: 冒険先を選んで次の章へ / 仲間と出会う(ENCOUNTER, recruiting) / タイトルへ戻る
+TITLE → ENCOUNTER (meet the first partner) → ADVENTURE
+  ADVENTURE: 1 chapter = 4 scenes (TOTAL_SCENES). Battle on the road once 2 scenes are done (BATTLE_AT_SCENE)
+    2 or more partners in the party → PARTY_SELECT (show the opponent first) → BATTLE → RESULT → ADVENTURE
+    1 partner in the party          → BATTLE → RESULT → ADVENTURE
+  After 4 scenes → EVOLUTION (arrive in town, evolve) → TOWN
+TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTER, recruiting) / back to the title
 ```
 
-- 負けてもゲームオーバーはなく、冒険は続く。スコアは減らない。負けた章は、勝利 1 回ごとの 300 点が加算されないだけ。
-- `App.jsx` は描画前に 3 段階のゲートを通す: API 死活確認(MaintenanceScene) → ログイン(LoginScene) → 各シーン。
-- 手持ちが 2 体以上のときは、2 シーン目を選んだ時点(`CHOOSE_OPTION`)で道中バトルの相手(CPU カード)を先に抽選して `state.pendingCpuCard` に持ち、`PARTY_SELECT` で "Opponent" として見せる。相棒を選ぶと、`startBattle` が同じカード(同じ id・同じ能力値)で戦い、`pendingCpuCard` を `null` に戻す(`START_CHAPTER` でも `null` に戻す)。手持ちが 1 体のときは、`startBattle` がその場で抽選する。
+- There is no game over even after a loss, and the adventure continues. The score never decreases. In a chapter that is lost, only the 300 points per win are not added.
+- `App.jsx` passes through three gates before rendering: API health check (MaintenanceScene) → login (LoginScene) → each scene.
+- When the party has 2 or more partners, at the point the 2nd scene is chosen (`CHOOSE_OPTION`), the opponent for the battle on the road (a CPU card) is drawn first and held in `state.pendingCpuCard`, and `PARTY_SELECT` shows it as "Opponent". When a partner is chosen, `startBattle` fights with the same card (same id and same stats) and resets `pendingCpuCard` to `null` (`START_CHAPTER` also resets it to `null`). When the party has 1 partner, `startBattle` draws the opponent on the spot.
 
-## 相棒(生命体 + カード)
+## Partners (lifeform + card)
 
-- 手持ち `party` は `{ lifeform, card }` の配列。上限 `MAX_PARTY = 3`。最後の 1 体は手放せない。
-- `state.card` / `state.lifeform` は `party[activeIndex]` のミラー。reducer 末尾の `syncActive` で party へ書き戻す。
-- 進化するのは、その章でバトルに出した(`activeIndex` の)相棒のみ。
-- 冒険画面の右パネル(`LifeformPanel`)は、バトルに出す相棒のカード画像(`card.imageUrl`。なければ属性アイコン)と、見出し "Next Battle Partner" を出す。ほかの相棒がいるときは、パネルの下に "Also in your party" として名前と属性アイコンを小さく並べる。
+- The party `party` is an array of `{ lifeform, card }`. The limit is `MAX_PARTY = 3`. The last remaining partner cannot be released.
+- `state.card` / `state.lifeform` mirror `party[activeIndex]`. `syncActive` at the end of the reducer writes them back to the party.
+- Only the partner that was sent into battle in that chapter (the one at `activeIndex`) evolves.
+- The right panel of the adventure screen (`LifeformPanel`) shows the card image of the partner that will fight (`card.imageUrl`; the element icon if there is none) and the heading "Next Battle Partner". When there are other partners, it lines up their names and element icons in small size below the panel as "Also in your party".
 
-### 生命体の能力値と選択肢
-- stats: `power / speed / wisdom / bond`(10〜100 にクランプ)。初期値は、API モードでは 4 つとも 50(`server/routes/story.js`)。モックでは生命体ごとに違う(power / speed / wisdom / bond の順に、Aurelis は 50 / 50 / 50 / 50、Mirelle は 40 / 60 / 60 / 40、Brannoch は 70 / 30 / 40 / 60)。
-- 冒険の選択肢タイプ(`brave / wise / swift / bond / cautious / wild`)ごとに能力値と trait が変化する(`lifeformLogic.js` の `CHOICE_EFFECTS`)。trait は重複なしで最大 5 個(6 個目以降は追加されない)。
+### Lifeform stats and choices
+- stats: `power / speed / wisdom / bond` (clamped to 10–100). The initial values are 50 for all four in API mode (`server/routes/story.js`). In mock mode they differ per lifeform (in the order power / speed / wisdom / bond, Aurelis is 50 / 50 / 50 / 50, Mirelle is 40 / 60 / 60 / 40, and Brannoch is 70 / 30 / 40 / 60).
+- Each adventure choice type (`brave / wise / swift / bond / cautious / wild`) changes the stats and traits (`CHOICE_EFFECTS` in `lifeformLogic.js`). Traits have no duplicates and there are at most 5 (a 6th and later are not added).
 
-  | 選択肢 type | power | speed | wisdom | bond | 追加される trait |
+  | Choice type | power | speed | wisdom | bond | Trait added |
   |---|---|---|---|---|---|
   | `brave` | +14 | +5 | -4 | +3 | `brave` |
   | `wise` | -4 | -4 | +16 | +5 | `wise` |
@@ -41,9 +41,9 @@ TOWN: 冒険先を選んで次の章へ / 仲間と出会う(ENCOUNTER, recruiti
   | `cautious` | -5 | -5 | +8 | +8 | `cautious` |
   | `wild` | +16 | +8 | -8 | -5 | `wild` |
 
-- trait は内部識別子(Trait_Id)で保持し、表示名は `displayNames.js` の `TRAIT_NAMES` で引く。
+- Traits are held as internal identifiers (Trait_Id), and the display name is looked up in `TRAIT_NAMES` in `displayNames.js`.
 
-  | 識別子 | 表示名 |
+  | Identifier | Display name |
   |---|---|
   | `brave` | Brave |
   | `wise` | Sage |
@@ -51,75 +51,75 @@ TOWN: 冒険先を選んで次の章へ / 仲間と出会う(ENCOUNTER, recruiti
   | `bond` | Bonded |
   | `cautious` | Cautious |
   | `wild` | Wild |
-  | `lone` | Lone(trait が無いときの既定。カード名の接頭辞にのみ使う) |
+  | `lone` | Lone (the default when there is no trait. Used only as a prefix of the card name) |
 
-- 属性は内部識別子(Element_Id)`fire / water / wind / earth / light / dark`(表示名 Fire / Water / Wind / Earth / Light / Dark)。`determineElement` が決定する。判定順: power・speed ≥70 → `fire`、wisdom・bond ≥70 → `dark`、合計 <200 → `earth`、それ以外は最大値の stat(power→`fire`、speed→`wind`、wisdom→`light`、bond→`water`)。
-- 表示名・属性アイコン・属性色は `src/systems/displayNames.js` のテーブル(`getDisplayName(category, id)`)から取得する。ロジック層は識別子だけを扱う。
+- Elements are internal identifiers (Element_Id) `fire / water / wind / earth / light / dark` (display names Fire / Water / Wind / Earth / Light / Dark). `determineElement` decides the element. Order of judgment: power and speed ≥70 → `fire`, wisdom and bond ≥70 → `dark`, total <200 → `earth`, otherwise the stat with the highest value (power→`fire`, speed→`wind`, wisdom→`light`, bond→`water`).
+- Display names, element icons, and element colors come from the tables in `src/systems/displayNames.js` (`getDisplayName(category, id)`). The logic layer handles only identifiers.
 
-### カード
-- 成長ステージ(冒険で育つ): `hatchling`(Hatchling)×1.0 → `juvenile`(Juvenile)×1.12 → `adult`(Adult)×1.25 → `perfect`(Perfect)×1.4 → `ultimate`(Ultimate)×1.6(`STAGES`, `MAX_STAGE = 4`)。`card.stage` は 0〜4 の添字。街に着くたびに 1 段階上がる。
-- レアリティ(誕生時のガチャ、一生変わらない): R ×1.0 (weight 60) / SR ×1.08 (30) / SSR ×1.16 (10)。表示上の説明は R = Common、SR = Rare、SSR = Super Rare(`RARITY_NAMES`)。
-- 個体差 `variance`: hp/atk/def/spd それぞれ 0.92〜1.08 を誕生時に決定。
-- 能力値は `refreshCard` で再計算(`mul = stage.mul × rarity.mul`):
+### Cards
+- Growth stage (grows through adventures): `hatchling` (Hatchling) ×1.0 → `juvenile` (Juvenile) ×1.12 → `adult` (Adult) ×1.25 → `perfect` (Perfect) ×1.4 → `ultimate` (Ultimate) ×1.6 (`STAGES`, `MAX_STAGE = 4`). `card.stage` is an index from 0 to 4. It goes up by one stage each time the party arrives in town.
+- Rarity (a gacha at birth, never changes for life): R ×1.0 (weight 60) / SR ×1.08 (30) / SSR ×1.16 (10). The descriptions shown in the display are R = Common, SR = Rare, SSR = Super Rare (`RARITY_NAMES`).
+- Individual variance `variance`: hp/atk/def/spd are each decided at birth within 0.92–1.08.
+- Stats are recalculated in `refreshCard` (`mul = stage.mul × rarity.mul`):
   - hp = (70 + bond×1.4) × variance × mul
   - atk = (10 + power×0.8) × variance × mul
   - def = (5 + wisdom×0.5) × variance × mul
   - spd = (10 + speed×0.7) × variance × mul
-- スキルは stats の最大値で決まる(同値なら power → speed → wisdom → bond の順に先のもの): power=Blazing Strike(`power_strike`) / speed=Gale Step(`speed_boost`) / wisdom=Sage’s Ward(`wisdom_barrier`) / bond=Bond Surge(`bond_surge`)。名前と説明の既定値は `displayNames.js` の `SKILL_DEFAULTS`。AI 生成のスキル名・説明は effect が同じ間だけ使う。
+- The skill is decided by the highest stat (on a tie, the earlier one in the order power → speed → wisdom → bond): power=Blazing Strike (`power_strike`) / speed=Gale Step (`speed_boost`) / wisdom=Sage’s Ward (`wisdom_barrier`) / bond=Bond Surge (`bond_surge`). The default names and descriptions are in `SKILL_DEFAULTS` in `displayNames.js`. The AI-generated skill name and description are used only while the effect is the same.
 
-## バトル (`battleEngine.js`)
+## Battle (`battleEngine.js`)
 
-- ターン制 1 対 1。`spd` が高い(同値ならプレイヤー)側が先攻。行動は「Attack」か「Skill」。スキルは双方とも 1 バトル 2 回まで。
-- 軽減率 `100 / (100 + def)`。通常攻撃は `atk × 軽減率`(バリア中は半減、最低 1)。`power_strike` は `atk × 1.3` で def を半分貫通。
-- `power_strike` 以外のスキル(`speed_boost` / `wisdom_barrier` / `bond_surge`)は、通常攻撃と同じ式のダメージ(バリアは掛からない)を与え、同時にバフを付ける。
-- スキルのバフ(意図と現状は下記「バフの意図と現状」を参照)。
-- CPU は残りスキルがあり、HP 比 <0.35 または 30% の確率でスキルを使う。
-- CPU カードは `mockData.js` の 3 体から抽選し、`scale = min(1.6, 0.88 + 0.12 × クリア章数)` を hp/atk/def に掛ける(spd・スキルには掛けない。第 1 章の勝率 約 65% を狙った調整)。下表は `scale` を掛ける前の基本値。
+- Turn-based 1 vs 1. The side with the higher `spd` goes first (the player on a tie). The actions are "Attack" or "Skill". Each side can use a skill up to 2 times per battle.
+- Mitigation rate `100 / (100 + def)`. A normal attack deals `atk × mitigation rate` (halved under a barrier, minimum 1). `power_strike` deals `atk × 1.3` and pierces half of def.
+- Skills other than `power_strike` (`speed_boost` / `wisdom_barrier` / `bond_surge`) deal damage with the same formula as a normal attack (a barrier does not apply) and apply a buff at the same time.
+- Skill buffs (see "Buff intent and current behavior" below for the intent and the current behavior).
+- The CPU uses a skill when it has skills left and either its HP ratio is <0.35 or a 30% chance hits.
+- The CPU card is drawn from the 3 cards in `mockData.js`, and `scale = min(1.6, 0.88 + 0.12 × chapters cleared)` is multiplied into hp/atk/def (not into spd or the skill. Tuned to aim at a win rate of about 65% in chapter 1). The table below shows the base values before multiplying by `scale`.
 
-  | カード | 属性 | レアリティ | HP | ATK | DEF | SPD | スキル(effect) |
+  | Card | Element | Rarity | HP | ATK | DEF | SPD | Skill (effect) |
   |---|---|---|---|---|---|---|---|
-  | Ironwall Golem | `earth` | R | 150 | 58 | 70 | 20 | Bedrock Guard(`wisdom_barrier`) |
-  | Windblade Sylph | `wind` | SR | 110 | 66 | 30 | 95 | Gale Flurry(`speed_boost`) |
-  | Freya, the Flame Empress | `fire` | SR | 130 | 58 | 40 | 65 | Inferno Surge(`power_strike`) |
+  | Ironwall Golem | `earth` | R | 150 | 58 | 70 | 20 | Bedrock Guard (`wisdom_barrier`) |
+  | Windblade Sylph | `wind` | SR | 110 | 66 | 30 | 95 | Gale Flurry (`speed_boost`) |
+  | Freya, the Flame Empress | `fire` | SR | 130 | 58 | 40 | 65 | Inferno Surge (`power_strike`) |
 
-- 現状未使用: `heal` 効果の分岐(`cardGenerator.js` の `SKILL_MAP` に heal スキルがない)。
+- Currently unused: the `heal` effect branch (there is no heal skill in `SKILL_MAP` in `cardGenerator.js`).
 
-### バフの意図と現状 (既知の不具合)
+### Buff intent and current behavior (known defect)
 
-原因は、`applyPlayerAction` / `cpuTurn` が 1 回のアクションごとに双方へ `tickBuffs` を呼ぶこと。さらに `tickBuffs` が `atkMul` / `defMul` / `spdMul` を、ターン数を減らす前の値から計算する。1 ターン効果のバフは、スキルを使った行動の直後に切れる。`atkMul` はスキル使用時のダメージ計算より後に更新される。以下は挙動を `battleEngine.js` から読み取った結果で、実機では未検証。CPU 側がスキルを使った場合も同じ。
+The cause is that `applyPlayerAction` / `cpuTurn` call `tickBuffs` for both sides on every single action. In addition, `tickBuffs` computes `atkMul` / `defMul` / `spdMul` from the value before the turn count is decremented. A 1-turn buff expires right after the action that used the skill. `atkMul` is updated after the damage calculation at the time the skill is used. The following is the behavior as read from `battleEngine.js` and has not been verified on a real machine. The same applies when the CPU side uses a skill.
 
-- `wisdom_barrier`(Sage’s Ward)
-  - 意図: 使った側の被ダメージを 1 ターン半減する。
-  - 現状: 効かない。`barrierTurns = 1` を付けた直後の `tickBuffs` で 0 に戻り、相手の攻撃時には `barrierTurns > 0` が成立しない。
-  - 補足: 仮に残ったとしても、半減は通常攻撃にしか掛からない(`calcDamage` のスキル分岐に barrier の処理がない)。
-- `speed_boost`(Gale Step)
-  - 意図: 素早さが 2 ターン大幅にアップする。
-  - 現状: 効かない。`boostTurns` と `spdMul`(×1.5)は更新されるが、`spdMul` は初期化と `tickBuffs` の更新以外のどこでも参照されない。先攻判定は `initBattle` で素のカード `spd` を比べるだけ。
-- `bond_surge`(Bond Surge)
-  - 意図: 全パラメータが 1 ターン上昇する(atk・def・spd が ×1.2)。
-  - 現状: 一部だけ効く。
-    - atk: 効かない。`atkMul` はスキルのダメージ計算より後に 1.2 になり、直後の相手のアクション(双方に `tickBuffs` が掛かる)で 1 に戻る。そのため自分の攻撃ダメージには使われない。
-    - def: 効く。直後の相手 1 回の攻撃に `defMul` ×1.2 が掛かり、そのアクションの `tickBuffs` で切れる。
-    - spd: 効かない(`spdMul` が未参照)。
-- `power_strike`(Blazing Strike)はバフではなく単発ダメージ(`atk × 1.3`、def を半分貫通)で、意図どおり動く。
-- AI 生成を含むスキル説明文は、上記の意図どおりの効果を書いている。実際の効果と食い違う点に注意する。
+- `wisdom_barrier` (Sage’s Ward)
+  - Intent: halves the damage taken by the user for 1 turn.
+  - Current: has no effect. `tickBuffs` right after `barrierTurns = 1` is set returns it to 0, so `barrierTurns > 0` does not hold when the opponent attacks.
+  - Note: even if it did remain, the halving applies only to normal attacks (there is no barrier handling in the skill branch of `calcDamage`).
+- `speed_boost` (Gale Step)
+  - Intent: raises speed greatly for 2 turns.
+  - Current: has no effect. `boostTurns` and `spdMul` (×1.5) are updated, but `spdMul` is not referenced anywhere other than the initialization and the update in `tickBuffs`. The first-move decision only compares the plain card `spd` in `initBattle`.
+- `bond_surge` (Bond Surge)
+  - Intent: raises all parameters for 1 turn (atk, def, and spd ×1.2).
+  - Current: only partly works.
+    - atk: has no effect. `atkMul` becomes 1.2 after the skill's damage calculation, and returns to 1 at the opponent's next action (`tickBuffs` is applied to both sides). So it is not used for the user's own attack damage.
+    - def: works. `defMul` ×1.2 applies to the opponent's one attack right after, and it expires at `tickBuffs` of that action.
+    - spd: has no effect (`spdMul` is not referenced).
+- `power_strike` (Blazing Strike) is not a buff but a single hit of damage (`atk × 1.3`, piercing half of def), and works as intended.
+- The skill descriptions, including AI-generated ones, describe the effects as intended above. Note that they differ from the actual effects.
 
-## 街・スコア
+## Town and score
 
-- 街に着くたびに仲間との出会いが 1 回(`recruitAvailable`)。セーブから再開した直後の街でも 1 回出会える(`LOAD_GAME` で `true` になる)。満員時は手放す相棒を必ず選ばせる。
-- 冒険先は 3 つ(Misty Forest / Scorching Desert / Frozen Pass。`TownScene.jsx` の `DESTINATIONS`、id は `forest` / `desert` / `peak`)。選ぶと `START_CHAPTER` の `destination` に表示名(id ではなく `Misty Forest` など)が渡る。モックでは冒険先によるシーン内容の違いはない。
-- 章スコア = `chapterWins × 300 + 500 + 進化後stage × 200`(街に着いた時に `score` へ加算。減算はない)。
-  - 勝利 1 回につき +300。道中バトルは 1 章に 1 回なので、勝てば +300、負ければ +0。基本の +500 と進化後ステージ分の加算は勝敗に関係なく入る。
+- Each time the party arrives in town, there is one encounter with a companion (`recruitAvailable`). In the town right after resuming from a save, one encounter is also possible (`LOAD_GAME` sets it to `true`). When the party is full, the player must choose a partner to release.
+- There are 3 destinations (Misty Forest / Scorching Desert / Frozen Pass. `DESTINATIONS` in `TownScene.jsx`, with ids `forest` / `desert` / `peak`). When one is chosen, the display name (such as `Misty Forest`, not the id) is passed as `destination` of `START_CHAPTER`. In mock mode, the scene content does not differ by destination.
+- Chapter score = `chapterWins × 300 + 500 + stage after evolution × 200` (added to `score` on arrival in town. Never subtracted).
+  - +300 per win. There is one battle on the road per chapter, so a win gives +300 and a loss gives +0. The base +500 and the addition for the stage after evolution are added regardless of win or loss.
 
-## セーブ・認証・メンテナンス
+## Save, authentication, and maintenance
 
-- セーブ: localStorage キー `re-cardventure:save:v1`、データ `version: 3`。`version` が一致しない旧データ(v1・v2 を含む)は読み込まず破棄し、新規開始になる(マイグレーションはない)。街への到着時と章の出発時に自動保存。再開は常に街から。保存容量超過時は画像 URL を落として再試行。
-- ログイン: `VITE_LOGIN_PASSWORD` が未設定ならパスワードなし。照合はクライアント側で、ビルド成果物に含まれる簡易ゲートにすぎない(認証済みフラグは sessionStorage `rcv_auth`)。
-- メンテナンス: API モードで `/api/health` が失敗すると MaintenanceScene を表示する。画面には汎用メッセージ「The game is temporarily unavailable. Please try again later.」と再試行ボタン(Retry)だけを出し、営業時間やタイムゾーンは表示しない。インフラ側では ECS を EventBridge で平日(祝日を除く)9:00〜21:00 JST のみ稼働させている(`infra/schedule.yaml`)。
+- Save: localStorage key `re-cardventure:save:v1`, data `version: 3`. Old data whose `version` does not match (including v1 and v2) is not loaded but discarded, and a new game starts (there is no migration). Autosaved on arrival in town and at the start of a chapter. Resuming always starts from a town. When the storage capacity is exceeded, image URLs are dropped and the save is retried.
+- Login: if `VITE_LOGIN_PASSWORD` is not set, there is no password. The check is done on the client side and is only a simple gate included in the build output (the authenticated flag is sessionStorage `rcv_auth`).
+- Maintenance: in API mode, when `/api/health` fails, MaintenanceScene is shown. The screen shows only a generic message "The game is temporarily unavailable. Please try again later." and a retry button (Retry), and does not show business hours or the time zone. On the infrastructure side, EventBridge runs ECS only on weekdays (excluding holidays) from 9:00 to 21:00 JST (`infra/schedule.yaml`).
 
-## AI 生成
+## AI generation
 
-- UI 文言はすべて英語。AI へのプロンプト(`server/prompts.js`)も英語で、AI の出力(生命体名・シーン・カード文)は英語になる。モックデータ(`src/systems/mockData.js`、`server/mockData.js`)も英語。AI には属性と選択肢タイプを内部識別子で返させ、サーバー側(`server/validators.js` の `sanitizeElement` / `sanitizeChoiceType`)で許可リストに照らして補正する。
-- 生成対象: 生命体、冒険シーン(タイトル・本文・選択肢 3 つ)、カードの名前/フレーバー/スキル文、カード画像、挿絵。
-- 冒険シーンの挿絵(API モードのみ): 本文が届いた直後に、そのシーンのタイトルと本文から、1 シーンにつき 1 回だけ頼む(`illustrationService.js`)。そのシーンにいる間に届けば表示し、シーンが変わった後に届いた応答は捨てる。生成中は "Generating illustration…" を出す。表示した挿絵は、選択時に `CHOOSE_OPTION` の payload で冒険ログの `illustrationUrl` に残す。
-- モックモード(`VITE_USE_MOCK` が `'false'` 以外)では AI を使わず `src/systems/mockData.js` の固定データで動く。API 失敗時はサーバー・フロントの両方でモックにフォールバックする。
+- All UI text is in English. The prompts to the AI (`server/prompts.js`) are also in English, and the AI output (lifeform names, scenes, card text) is in English. The mock data (`src/systems/mockData.js`, `server/mockData.js`) is also in English. The AI is made to return the element and the choice type as internal identifiers, and the server side (`sanitizeElement` / `sanitizeChoiceType` in `server/validators.js`) corrects them against an allow list.
+- Generation targets: lifeforms, adventure scenes (title, body, 3 choices), card name / flavor / skill text, card images, and illustrations.
+- Adventure scene illustrations (API mode only): right after the body text arrives, one request is made per scene from that scene's title and body (`illustrationService.js`). If the response arrives while the player is still in that scene, it is shown; a response that arrives after the scene has changed is discarded. While it is being generated, "Generating illustration…" is shown. The illustration that was shown is kept in the adventure log as `illustrationUrl` through the payload of `CHOOSE_OPTION` when a choice is made.
+- In mock mode (`VITE_USE_MOCK` is anything other than `'false'`), the AI is not used and the game runs on the fixed data in `src/systems/mockData.js`. When the API fails, both the server and the frontend fall back to the mock.

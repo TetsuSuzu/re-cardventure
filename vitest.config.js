@@ -1,11 +1,11 @@
 import { defineConfig } from 'vitest/config'
 
 /**
- * テスト設定。既定は node 環境。
- * localStorage が必要なテストはファイル先頭に `// @vitest-environment jsdom` を書いて切り替える。
+ * Test settings. The default is the node environment.
+ * A test that needs localStorage switches by writing `// @vitest-environment jsdom` at the top of the file.
  */
 export default defineConfig({
-  // .jsx のコンポーネントを描画テストで読むため、アプリ(Vite の React プラグイン)と同じ自動ランタイムで変換する
+  // To read .jsx components in render tests, transform with the same automatic runtime as the app (the Vite React plugin)
   esbuild: { jsx: 'automatic' },
   test: {
     environment: 'node',

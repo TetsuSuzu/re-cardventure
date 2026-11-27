@@ -2,13 +2,13 @@ import { determineElement } from './lifeformLogic.js'
 import { SKILL_DEFAULTS, getDisplayName } from './displayNames.js'
 
 /**
- * パートナーカード。
- * 最初から1枚持っていて、冒険で能力値が育ち、街に到着するたびに成長ステージが1つ上がる。
- *   成長ステージ (stage): hatchling → juvenile → adult → perfect → ultimate  (冒険で育つ。表示名は displayNames.js)
- *   レアリティ (rarity):  R / SR / SSR                                  (誕生時のガチャで決まり、一生変わらない)
+ * Partner card.
+ * You have one from the start, its stats grow through adventures, and its growth stage goes up by one each time you arrive in town.
+ *   Growth stage (stage): hatchling → juvenile → adult → perfect → ultimate  (grows through adventures. Display names are in displayNames.js)
+ *   Rarity (rarity):  R / SR / SSR                                  (decided by a gacha at birth and never changes)
  */
 
-/** 成長ステージごとの設定 (id: Stage_Id、mul: 能力値の倍率) */
+/** Settings per growth stage (id: Stage_Id, mul: stat multiplier) */
 export const STAGES = [
   { id: 'hatchling', mul: 1.0  },
   { id: 'juvenile', mul: 1.12 },
@@ -18,14 +18,14 @@ export const STAGES = [
 ]
 export const MAX_STAGE = STAGES.length - 1
 
-/** レアリティ (誕生時のガチャ)。mul: 能力値の倍率、weight: 出やすさ */
+/** Rarity (a gacha at birth). mul: stat multiplier, weight: how likely it is to appear */
 export const RARITIES = {
   R:   { mul: 1.0,  weight: 60 },
   SR:  { mul: 1.08, weight: 30 },
   SSR: { mul: 1.16, weight: 10 },
 }
 
-/** レアリティをガチャで決める */
+/** Decide the rarity by gacha */
 export function rollRarity() {
   const total = Object.values(RARITIES).reduce((sum, r) => sum + r.weight, 0)
   let n = Math.random() * total
@@ -35,7 +35,7 @@ export function rollRarity() {
   return 'R'
 }
 
-/** 最も高い能力値 → スキル effect の対応表 (名前・説明は displayNames.js の SKILL_DEFAULTS) */
+/** Highest stat → skill effect correspondence table (names and descriptions are SKILL_DEFAULTS in displayNames.js) */
 const SKILL_MAP = {
   power:  'power_strike',
   speed:  'speed_boost',
@@ -43,10 +43,10 @@ const SKILL_MAP = {
   bond:   'bond_surge',
 }
 
-/** 同じ冒険でも毎回少し違う個体になるよう、誕生時に±8%の個体差を決める */
+/** Decide an individual variance of +-8% at birth so that even the same adventure gives a slightly different individual each time */
 const jitter = () => 0.92 + Math.random() * 0.16
 
-/** 最初のパートナーカードを作る (hatchling・レアリティはガチャ) */
+/** Create the first partner card (hatchling; the rarity is by gacha) */
 export function createPartnerCard(lifeform) {
   const base = {
     id: crypto.randomUUID(),
@@ -64,8 +64,8 @@ export function createPartnerCard(lifeform) {
 }
 
 /**
- * 現在の lifeform の能力値・進化段階から、カードの表示値とバトル用の値を計算し直す。
- * (冒険の選択で lifeform の能力値が変わるので、バトルや進化の直前に呼ぶ)
+ * Recalculate the display values and the battle values of the card from the current lifeform stats and evolution stage.
+ * (The lifeform stats change with adventure choices, so call it right before a battle or an evolution)
  */
 export function refreshCard(card, lifeform) {
   const { stats } = lifeform
@@ -79,17 +79,17 @@ export function refreshCard(card, lifeform) {
   const def = Math.round((5  + stats.wisdom * 0.5) * v.def * mul)
   const spd = Math.round((10 + stats.speed  * 0.7) * v.spd * mul)
 
-  // 最も高いパラメータでスキルを決定
+  // Decide the skill from the highest parameter
   const dominantStat = Object.entries(stats).sort(([, a], [, b]) => b - a)[0][0]
   const effect = SKILL_MAP[dominantStat]
   const baseSkill = { effect, ...SKILL_DEFAULTS[effect] }
-  // AI が付けたスキル名・説明は、効果が同じ間だけ使う
+  // The skill name and description attached by the AI are used only while the effect is the same
   const t = card.skillText
   const skill = t && t.effect === effect
     ? { ...baseSkill, name: t.name ?? baseSkill.name, description: t.description ?? baseSkill.description }
     : baseSkill
 
-  // trait の表示名は英語の語順 (形容詞 + 名前) で組み立てる
+  // Build the display name of the trait in English word order (adjective + name)
   const traitPrefix = lifeform.traits?.length > 0 ? lifeform.traits[0] : 'lone'
 
   return {
@@ -102,7 +102,7 @@ export function refreshCard(card, lifeform) {
   }
 }
 
-/** 成長ステージを1つ進める (ultimate ならそのまま能力値だけ更新) */
+/** Advance the growth stage by one (if ultimate, only the stats are updated) */
 export function evolveCard(card, lifeform) {
   const stage = Math.min(card.stage + 1, MAX_STAGE)
   return refreshCard({ ...card, stage, element: determineElement(lifeform) }, lifeform)

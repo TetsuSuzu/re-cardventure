@@ -10,9 +10,9 @@ import './EncounterScene.css'
 const API_MODE = import.meta.env.VITE_USE_MOCK === 'false'
 
 /**
- * 相棒との出会い。
- *   - 最初の出会い (冒険の始まり): 仲間にして、そのまま出発する
- *   - 街での出会い (recruiting): 仲間にして街に戻る。手持ちが上限なら、手放す相棒を選ぶ
+ * Encounter with a partner.
+ *   - First encounter (the start of the adventure): make it a companion and set out as is
+ *   - Encounter in town (recruiting): make it a companion and return to town. If the party is at the limit, choose a partner to release
  */
 export default function EncounterScene() {
   const { state, dispatch } = useGame()
@@ -20,13 +20,13 @@ export default function EncounterScene() {
   const [loading, setLoading] = useState(true)
   const assetsRequestedFor = useRef(null)
 
-  // 仲間候補を生成する
+  // Generate the companion candidate
   const load = async (isCancelled = () => false) => {
     setLoading(true)
     try {
       let data
       if (!API_MODE) {
-        await new Promise(r => setTimeout(r, 800)) // 演出用待機
+        await new Promise(r => setTimeout(r, 800)) // Wait for the effect
         data = MOCK_LIFEFORMS[Math.floor(Math.random() * MOCK_LIFEFORMS.length)]
       } else {
         const res = await fetch(apiUrl('/api/story/lifeform'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
@@ -49,7 +49,7 @@ export default function EncounterScene() {
     return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // API モード: カードの名前・イラストを生成して差し替える (仲間にした後も裏で続く)
+  // API mode: generate the card name and illustration and swap them in (continues in the background even after the companion joins)
   useEffect(() => {
     if (!candidate || assetsRequestedFor.current === candidate.card.id) return
     assetsRequestedFor.current = candidate.card.id
@@ -58,13 +58,13 @@ export default function EncounterScene() {
     })
   }, [candidate?.card.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 最初の出会い: 仲間にして、そのまま冒険に出発する
+  // First encounter: make it a companion and set out on the adventure as is
   const handleStart = () => {
     dispatch({ type: 'ADD_MEMBER' })
     dispatch({ type: 'START_CHAPTER', payload: { destination: null } })
   }
 
-  // 街での出会い: 仲間にして街に戻る (replaceIndex は手持ちが上限のときだけ)
+  // Encounter in town: make it a companion and return to town (replaceIndex is used only when the party is at the limit)
   const handleRecruit = (replaceIndex) => {
     dispatch({ type: 'ADD_MEMBER', payload: { replaceIndex } })
     dispatch({ type: 'SET_SCENE', payload: 'TOWN' })

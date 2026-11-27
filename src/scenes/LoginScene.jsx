@@ -4,12 +4,12 @@ import './LoginScene.css'
 const STORAGE_KEY = 'rcv_auth'
 const CORRECT_PASSWORD = import.meta.env.VITE_LOGIN_PASSWORD ?? ''
 
-/** ログイン済みかどうかを確認する */
+/** Check whether the user is logged in */
 export function isAuthenticated() {
   return sessionStorage.getItem(STORAGE_KEY) === 'ok'
 }
 
-/** ログアウト（必要に応じて呼び出す） */
+/** Log out (call it when needed) */
 export function logout() {
   sessionStorage.removeItem(STORAGE_KEY)
 }
@@ -27,7 +27,7 @@ export default function LoginScene({ onLogin }) {
   const handleSubmit = (e) => {
     e.preventDefault()
     if (!CORRECT_PASSWORD) {
-      // 環境変数未設定の場合はそのまま通過（開発時の利便性のため）
+      // If the environment variable is not set, pass through as is (for convenience in development)
       sessionStorage.setItem(STORAGE_KEY, 'ok')
       onLogin()
       return

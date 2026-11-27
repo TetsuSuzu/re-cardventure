@@ -8,7 +8,7 @@
   overflow: hidden;
 }
 
-/* 背景の光彩 */
+/* Glow of the background */
 .login-scene::before {
   content: '';
   position: absolute;
@@ -32,7 +32,7 @@
   animation: fadeInUp 0.8s ease both;
 }
 
-/* 揺れアニメーション（パスワード間違い時） */
+/* Shake animation (when the password is wrong) */
 .login-scene__box--shake {
   animation: shake 0.5s ease both;
 }
@@ -45,14 +45,14 @@
   80%       { transform: translateX(8px); }
 }
 
-/* ロゴ（TitleScene と同じスタイル） */
+/* Logo (same style as TitleScene) */
 .login-scene__logo {
-  /* 「Re:」と「Cardventure」を 1 行に並べ、文字の下端(ベースライン)を揃える。
-     font-size はここで決め、子要素は em で相対指定する。
-     箱幅 min(520px, 90vw) から左右 padding 80px とロゴ padding 8px を引いた幅に 1 行を収める。
-     1 行の幅の見積もり: Cardventure 約 7.33em + Re:(0.7em × 約 1.55em ≒ 1.1em)
-     + 字間(0.04em × 14 文字 ≒ 0.56em) ≒ 9.0em。余裕を見て 9.4em で割る。
-     上限は従来どおり 4rem */
+  /* Put "Re:" and "Cardventure" on one line and align the bottom edge of the text (the baseline).
+     font-size is decided here, and the child elements are specified relatively in em.
+     Fit one line into the width of the box min(520px, 90vw) minus the left and right padding of 80px and the logo padding of 8px.
+     Estimate of the one-line width: Cardventure about 7.33em + Re: (0.7em x about 1.55em = about 1.1em)
+     + letter spacing (0.04em x 14 characters = about 0.56em) = about 9.0em. Divide by 9.4em to leave some margin.
+     The upper limit is 4rem as before */
   font-size: min(4rem, calc((min(520px, 90vw) - 88px) / 9.4));
   display: flex;
   flex-direction: row;
@@ -81,7 +81,7 @@
 
 .login-scene__logo-main {
   font-family: var(--font-title);
-  /* font-size は親(.login-scene__logo)の値をそのまま使う */
+  /* font-size uses the value of the parent (.login-scene__logo) as it is */
   font-size: 1em;
   white-space: nowrap;
   font-weight: 700;

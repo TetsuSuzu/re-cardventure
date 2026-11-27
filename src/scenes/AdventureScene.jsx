@@ -20,12 +20,12 @@ export default function AdventureScene() {
   const [illustration, setIllustration] = useState(null)
   const [illLoading,  setIllLoading]  = useState(false)
 
-  // シーンデータ取得
+  // Fetch the scene data
   useEffect(() => {
     let cancelled = false
     const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
 
-    // 挿絵は、本文が届いた直後に 1 シーン 1 回だけ頼む。シーンが変わった後に届いた応答は捨てる
+    // Request the illustration only once per scene, right after the body text arrives. A response that arrives after the scene has changed is discarded
     const requestIllustration = (scene) => {
       setIllLoading(true)
       fetchSceneIllustration(scene, lifeform, () => cancelled).then((image) => {
@@ -38,7 +38,7 @@ export default function AdventureScene() {
     const loadScene = async () => {
       setLoading(true)
       setTextDone(false)
-      setChoosing(false) // 前のシーンで選択済みのままだと、次のシーンの選択肢が押せなくなる
+      setChoosing(false) // If it stays as already chosen in the previous scene, the choices of the next scene cannot be pressed
       setIllustration(null)
       setIllLoading(false)
 
@@ -90,7 +90,7 @@ export default function AdventureScene() {
     }, 600)
   }
 
-  // 進行度ドット
+  // Progress dots
   const dots = Array.from({ length: TOTAL_SCENES }, (_, i) => {
     if (i < currentSceneIndex) return 'done'
     if (i === currentSceneIndex) return 'active'
@@ -99,7 +99,7 @@ export default function AdventureScene() {
 
   return (
     <div className="adventure-scene">
-      {/* ヘッダー */}
+      {/* Header */}
       <header className="adventure-scene__header">
         <span className="adventure-scene__logo">Re:Cardventure</span>
         <span className="adventure-scene__chapter">
@@ -113,9 +113,9 @@ export default function AdventureScene() {
       </header>
 
       <div className="adventure-scene__body">
-        {/* 左カラム */}
+        {/* Left column */}
         <div className="adventure-scene__left">
-          {/* 挿絵エリア */}
+          {/* Illustration area */}
           <div className="adventure-scene__illustration">
             {illustration ? (
               <img src={illustration} alt="scene illustration" />
@@ -131,14 +131,14 @@ export default function AdventureScene() {
             )}
           </div>
 
-          {/* シーンタイトル */}
+          {/* Scene title */}
           {sceneData && (
             <div className="adventure-scene__scene-title">
               ── {sceneData.title} ──
             </div>
           )}
 
-          {/* ストーリーテキスト */}
+          {/* Story text */}
           <div className="adventure-scene__text">
             {loading ? (
               <div style={{ padding: '24px', display: 'flex', gap: '12px', alignItems: 'center', color: 'var(--color-text-sub)' }}>
@@ -155,7 +155,7 @@ export default function AdventureScene() {
           </div>
         </div>
 
-        {/* 右カラム: AI生命体パネル */}
+        {/* Right column: AI lifeform panel */}
         <div className="adventure-scene__right">
           <LifeformPanel
             lifeform={lifeform}
@@ -166,7 +166,7 @@ export default function AdventureScene() {
           />
         </div>
 
-        {/* 選択肢 */}
+        {/* Choices */}
         {textDone && !loading && (
           <div className="adventure-scene__choices">
             <ChoiceButtons

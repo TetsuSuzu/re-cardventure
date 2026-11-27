@@ -5,7 +5,7 @@ import './LifeformPanel.css'
 const STAT_LABELS = { power: 'Power', speed: 'Speed', wisdom: 'Wisdom', bond: 'Bond' }
 const STAT_COLORS = { power: 'power', speed: 'speed', wisdom: 'wisdom', bond: 'bond' }
 
-/** 次のバトルに出す相棒のパネル。画像はカード画像(なければ属性アイコン) */
+/** Panel of the partner sent into the next battle. The image is the card image (the element icon if there is none) */
 function LifeformCard({ lifeform, image, heading }) {
   const prevStats = useRef(null)
 
@@ -23,10 +23,10 @@ function LifeformCard({ lifeform, image, heading }) {
 
   return (
     <div className="lifeform-panel">
-      {/* 見出し: このパネルが次のバトルに出す相棒だと分かるようにする */}
+      {/* Heading: makes it clear that this panel shows the partner sent into the next battle */}
       {heading && <div className="lifeform-panel__heading">{heading}</div>}
 
-      {/* アバター */}
+      {/* Avatar */}
       <div className="lifeform-panel__avatar">
         {image ? (
           <img src={image} alt={lifeform.name} />
@@ -39,7 +39,7 @@ function LifeformCard({ lifeform, image, heading }) {
         )}
       </div>
 
-      {/* 名前・属性 */}
+      {/* Name and element */}
       <div className="lifeform-panel__name">{lifeform.name}</div>
       {lifeform.element && (
         <div className="lifeform-panel__element" data-element={lifeform.element}>
@@ -47,7 +47,7 @@ function LifeformCard({ lifeform, image, heading }) {
         </div>
       )}
 
-      {/* トレイツ */}
+      {/* Traits */}
       {lifeform.traits.length > 0 && (
         <div className="lifeform-panel__traits">
           {lifeform.traits.map(t => (
@@ -56,7 +56,7 @@ function LifeformCard({ lifeform, image, heading }) {
         </div>
       )}
 
-      {/* パラメータゲージ */}
+      {/* Parameter gauges */}
       <div className="lifeform-panel__stats">
         {Object.entries(lifeform.stats).map(([key, val]) => (
           <div key={key} className="lifeform-panel__stat">
@@ -75,7 +75,7 @@ function LifeformCard({ lifeform, image, heading }) {
   )
 }
 
-/** 手持ちのほかの相棒の小さな一覧(名前と属性アイコン) */
+/** A small list of the other partners in the party (name and element icon) */
 function PartyList({ members }) {
   if (members.length === 0) return null
   return (
@@ -97,8 +97,8 @@ function PartyList({ members }) {
 }
 
 /**
- * 右側のパネル。バトルに出す相棒(card.imageUrl の画像)と、手持ちのほかの相棒の一覧を出す。
- * party と activeIndex がなければ、一覧は出さない。
+ * Right-hand panel. Shows the partner sent into battle (the image of card.imageUrl) and the list of the other partners in the party.
+ * If party and activeIndex are missing, the list is not shown.
  */
 export default function LifeformPanel({ lifeform, card, party, activeIndex, heading }) {
   const others = (party ?? []).filter((_, i) => i !== activeIndex)

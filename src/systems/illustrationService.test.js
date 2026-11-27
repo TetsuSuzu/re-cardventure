@@ -33,7 +33,7 @@ describe('fetchSceneIllustration', () => {
   it('discards a response that arrives after the scene has changed', async () => {
     let sceneChanged = false
     const post = vi.fn().mockImplementation(async () => {
-      sceneChanged = true // 応答を待つ間にシーンが変わった
+      sceneChanged = true // The scene changed while waiting for the response
       return { imageBase64: 'data:image/jpeg;base64,QUJD' }
     })
     const image = await fetchSceneIllustration(scene, lifeform, () => sceneChanged, post)

@@ -27,10 +27,10 @@
 }
 
 .title-scene__logo {
-  /* 「Re:」と「Cardventure」を 1 行に並べる(子は inline のまま、ベースラインが揃う)。
-     font-size はここで決め、子要素は em で相対指定する。
-     1 行の幅の見積もり: Cardventure 約 7.33em + Re:(0.65em × 約 1.55em ≒ 1.0em) ≒ 8.35em(字間は約 7px)。
-     content の左右 padding 48px を引いた幅を 9em で割り、はみ出しを防ぐ。上限は 8rem */
+  /* Put "Re:" and "Cardventure" on one line (the children stay inline, so the baseline is aligned).
+     font-size is decided here, and the child elements are specified relatively in em.
+     Estimate of the one-line width: Cardventure about 7.33em + Re: (0.65em x about 1.55em = about 1.0em) = about 8.35em (the letter spacing is about 7px).
+     Divide the width minus the left and right padding of 48px of the content by 9em to prevent overflow. The upper limit is 8rem */
   font-size: min(8rem, calc((100vw - 48px) / 9));
   white-space: nowrap;
   line-height: 1;
@@ -79,7 +79,7 @@
   animation: fadeInUp 1.5s ease both;
 }
 
-/* ===== ログイン直後のズームインアニメーション ===== */
+/* ===== Zoom-in animation right after login ===== */
 @keyframes zoomInDepth {
   0% {
     opacity: 0;

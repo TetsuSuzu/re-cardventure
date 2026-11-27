@@ -29,7 +29,7 @@ const SCENES = {
 
 const HEALTH_TIMEOUT_MS = 8000
 
-/** API の死活確認。停止中（夜間・休日のメンテナンス）は false */
+/** API health check. false while it is stopped (maintenance at night or on holidays) */
 async function checkApiAvailable() {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS)
@@ -62,7 +62,7 @@ export default function App() {
     if (!useMock) recheck()
   }, [useMock, recheck])
 
-  // 自動セーブ: 街に着いた時と、冒険の出発時 (AI生成のイラストが届いた時にも更新する)
+  // Autosave: on arrival in town and at the start of an adventure (also updated when an AI-generated illustration arrives)
   useEffect(() => {
     const atTown = state.scene === 'TOWN'
     const atDeparture = state.scene === 'ADVENTURE' && state.currentSceneIndex === 0

@@ -31,7 +31,7 @@ router.post('/scene', async (req, res) => {
   try {
     const text   = await invokeText(buildScenePrompt(req.body))
     const parsed = JSON.parse(extractJson(text))
-    // choices が配列でない・3 件未満なら不正とみなしてフォールバックへ
+    // If choices is not an array or has fewer than 3 items, treat it as invalid and go to the fallback
     if (!Array.isArray(parsed.choices) || parsed.choices.length < 3) {
       throw new Error('Invalid scene format: choices must be an array of at least 3 items')
     }

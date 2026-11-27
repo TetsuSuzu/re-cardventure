@@ -1,9 +1,9 @@
-// セーブデータ (ブラウザの localStorage)。将来 DynamoDB 等に差し替える場合も、この3関数だけ置き換えればよい。
+// Save data (the browser's localStorage). Even when it is replaced with DynamoDB or the like in the future, only these 3 functions need to be replaced.
 
 const KEY = 're-cardventure:save:v1'
 const VERSION = 3
 
-/** stateからセーブ対象だけを取り出す */
+/** Extract only what is to be saved from the state */
 function toSaveData(state, { withImage = true } = {}) {
   const party = state.party.map(m => ({
     lifeform: m.lifeform,
@@ -20,7 +20,7 @@ function toSaveData(state, { withImage = true } = {}) {
   }
 }
 
-/** 保存する。容量オーバー等は握りつぶし、画像が大きすぎる場合は画像なしで再試行する */
+/** Save. Swallows errors such as exceeding the capacity, and retries without images if the image is too large */
 export function saveGame(state) {
   if (!state?.card || !state?.lifeform || !state.party?.length) return false
   try {
@@ -36,7 +36,7 @@ export function saveGame(state) {
   }
 }
 
-/** 読み込む。無い・壊れている・バージョン不一致の場合は null (旧データは読み替えず破棄) */
+/** Load. Returns null when there is none, it is broken, or the version does not match (old data is discarded without being converted) */
 export function loadGame() {
   try {
     const raw = localStorage.getItem(KEY)
@@ -52,5 +52,5 @@ export function loadGame() {
 }
 
 export function clearSave() {
-  try { localStorage.removeItem(KEY) } catch { /* 無視 */ }
+  try { localStorage.removeItem(KEY) } catch { /* ignore */ }
 }

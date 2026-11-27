@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Re:Cardventure API の自動停止・起動（平日 9:00 起動 / 毎日 21:00 停止、祝日は起動しない）
+Description: Re:Cardventure API automatic stop and start (starts at 9:00 on weekdays, stops at 21:00 every day, does not start on holidays)
 
-# 停止: 毎日 21:00（JST）に ECS サービスの希望タスク数を 0 にする（Scheduler から直接 ECS を呼ぶ）
-# 起動: 毎日 9:00（JST）に Lambda を呼び、平日かつ祝日でなければ希望タスク数を 1 にする
-# ALB・CloudFront・Amplify は停止しない（停止中はフロントがメンテナンス画面を表示する）
+# Stop: every day at 21:00 (JST), set the desired task count of the ECS service to 0 (the Scheduler calls ECS directly)
+# Start: every day at 9:00 (JST), call the Lambda, which sets the desired task count to 1 only on weekdays that are not holidays
+# The ALB, CloudFront, and Amplify are not stopped (while stopped, the frontend shows the maintenance screen)
 
 Parameters:
   ClusterName:
@@ -14,7 +14,7 @@ Parameters:
     Default: re-cardventure-api
 
 Resources:
-  # Lambda（起動用）の実行ロール
+  # Execution role for the Lambda (for starting)
   StarterLambdaRole:
     Type: AWS::IAM::Role
     Properties:
@@ -85,7 +85,7 @@ Resources:
       Tags:
         - { Key: app, Value: re-cardventure }
 
-  # Scheduler から呼び出すための実行ロール
+  # Execution role for calling from the Scheduler
   SchedulerRole:
     Type: AWS::IAM::Role
     Properties:
@@ -110,12 +110,12 @@ Resources:
       Tags:
         - { Key: app, Value: re-cardventure }
 
-  # 毎日 21:00（JST）に停止
+  # Stop at 21:00 (JST) every day
   StopSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: re-cardventure-stop-2100
-      Description: 毎日 21:00 に API のタスクを停止（希望タスク数 0）
+      Description: Stop the API task at 21:00 every day (desired task count 0)
       ScheduleExpression: cron(0 21 * * ? *)
       ScheduleExpressionTimezone: Asia/Tokyo
       FlexibleTimeWindow:
@@ -128,12 +128,12 @@ Resources:
         RetryPolicy:
           MaximumRetryAttempts: 3
 
-  # 毎日 9:00（JST）に起動要求（Lambda が平日・非祝日のときだけ起動）
+  # Start request at 9:00 (JST) every day (the Lambda starts it only on weekdays that are not holidays)
   StartSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: re-cardventure-start-0900
-      Description: 毎日 9:00 に起動要求（Lambda で土日祝日を除外）
+      Description: Start request at 9:00 every day (the Lambda excludes weekends and holidays)
       ScheduleExpression: cron(0 9 * * ? *)
       ScheduleExpressionTimezone: Asia/Tokyo
       FlexibleTimeWindow:

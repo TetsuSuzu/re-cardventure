@@ -51,7 +51,7 @@
   transition: transform 0.2s ease;
 }
 
-/* HPバー */
+/* HP bar */
 .hp-bar {
   width: 100%;
   max-width: 360px;
@@ -79,7 +79,7 @@
   font-weight: bold;
 }
 
-/* バトルログ */
+/* Battle log */
 .battle-scene__log {
   background: rgba(18,18,42,0.7);
   border: 1px solid var(--color-border);
@@ -106,12 +106,12 @@
   color: var(--color-text);
 }
 
-/* アクションボタン */
-/* 画面が縦に短くても、攻撃・スキルボタンが常に見えるよう下端に固定する */
+/* Action buttons */
+/* Pinned to the bottom edge so that the attack and skill buttons are always visible even on a vertically short screen */
 .battle-scene__actions {
   display: flex;
   gap: 12px;
-  flex-wrap: wrap; /* 狭い幅でボタンが横にはみ出さないよう折り返す */
+  flex-wrap: wrap; /* Wrap so that the buttons do not overflow sideways at a narrow width */
   justify-content: center;
   padding: 12px 0 16px;
   position: sticky;
@@ -149,7 +149,7 @@
   color: var(--color-text-sub);
 }
 
-/* 自分(左)と相手(右)を横に並べ、ログとボタンを下に置いて1画面に収める */
+/* Put yourself (left) and the opponent (right) side by side, with the log and buttons below, to fit on one screen */
 .battle-scene__body {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto auto auto;
@@ -165,7 +165,7 @@
 .battle-scene__log          { grid-area: log; }
 .battle-scene__actions      { grid-area: actions; }
 
-/* 360px 幅でも小カード 2 枚(170px × 2)が収まるよう余白を詰める */
+/* Tighten the margins so that two small cards (170px x 2) fit even at 360px width */
 @media (max-width: 380px) {
   .battle-scene__body { padding: 8px 4px; column-gap: 4px; }
 }

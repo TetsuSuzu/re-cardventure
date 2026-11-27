@@ -8,7 +8,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . .
 
-# 非 root で実行する（node イメージ標準の node ユーザー）
+# Run as non-root (the standard node user of the node image)
 USER node
 
 EXPOSE 3001

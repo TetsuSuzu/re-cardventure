@@ -9,7 +9,7 @@ router.post('/generate', async (req, res) => {
   try {
     const text   = await invokeText(buildCardPrompt(req.body))
     const parsed = JSON.parse(extractJson(text))
-    // element が含まれる場合のみ許可リストで補正する
+    // Correct with the allow list only when element is included
     if (parsed && typeof parsed === 'object' && 'element' in parsed) {
       parsed.element = sanitizeElement(parsed.element)
     }

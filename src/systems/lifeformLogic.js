@@ -1,9 +1,9 @@
-// AI生命体のパラメータ計算ロジック
+// Parameter calculation logic of the AI lifeform
 
-/** 属性の内部識別子 */
+/** Internal identifiers of elements */
 export const ELEMENT_IDS = ['fire', 'water', 'wind', 'earth', 'light', 'dark']
 
-/** trait の内部識別子 */
+/** Internal identifiers of traits */
 export const TRAIT_IDS = ['brave', 'wise', 'swift', 'bond', 'cautious', 'wild']
 
 export const CHOICE_EFFECTS = {
@@ -15,7 +15,7 @@ export const CHOICE_EFFECTS = {
   wild:     { power: +16, speed: +8,  wisdom: -8,  bond: -5,  trait: 'wild'     },
 }
 
-/** 選択肢を適用してlifeformを更新 */
+/** Apply a choice and update the lifeform */
 export function applyChoice(lifeform, choiceType) {
   const delta = CHOICE_EFFECTS[choiceType]
   if (!delta) return lifeform
@@ -30,27 +30,27 @@ export function applyChoice(lifeform, choiceType) {
   return { ...lifeform, stats: newStats, traits: newTraits }
 }
 
-/** パラメータから属性を決定 */
+/** Decide the element from the parameters */
 export function determineElement(lifeform) {
   const { power, speed, wisdom, bond } = lifeform.stats
 
-  // 2つのパラメータが共に高い場合の複合属性
+  // Compound element when two parameters are both high
   if (power >= 70 && speed >= 70) return 'fire'
   if (wisdom >= 70 && bond >= 70)  return 'dark'
 
-  // 最も高いパラメータで決定
+  // Decide by the highest parameter
   const scores = { power, speed, wisdom, bond }
   const dominant = Object.entries(scores).sort(([, a], [, b]) => b - a)[0][0]
   const map = { power: 'fire', speed: 'wind', wisdom: 'light', bond: 'water' }
 
-  // パラメータ合計が低い場合は 'earth'
+  // When the parameter total is low, 'earth'
   const total = power + speed + wisdom + bond
   if (total < 200) return 'earth'
 
   return map[dominant]
 }
 
-/** 冒険サマリー文字列を生成（Bedrockプロンプト用） */
+/** Generate the adventure summary string (for the Bedrock prompt) */
 export function buildAdventureSummary(adventureLog) {
   if (!adventureLog?.scenes) return 'No adventure record'
   return adventureLog.scenes

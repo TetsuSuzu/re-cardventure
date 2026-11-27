@@ -8,7 +8,7 @@ export default function StoryText({ text, speed = 28, onComplete }) {
   const timerRef = useRef(null)
 
   useEffect(() => {
-    // テキストが変わったらリセット
+    // Reset when the text changes
     setDisplayed('')
     setDone(false)
     indexRef.current = 0
@@ -28,7 +28,7 @@ export default function StoryText({ text, speed = 28, onComplete }) {
     return () => clearInterval(timerRef.current)
   }, [text, speed]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 画面のどこをクリックしてもスキップできるようにする (文字の上に限定しない)
+  // Make it skippable by clicking anywhere on the screen (not limited to over the text)
   const doneRef = useRef(false)
   const skipRef = useRef(() => {})
   doneRef.current = done

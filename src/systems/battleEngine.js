@@ -1,6 +1,6 @@
-// バトルエンジン: ダメージ計算・バトル状態管理
+// Battle engine: damage calculation and battle state management
 
-/** バトル状態の初期化 */
+/** Initialize the battle state */
 export function initBattle(playerCard, cpuCard) {
   const playerFirst = playerCard.spd >= cpuCard.spd
   const battle = {
@@ -19,19 +19,19 @@ export function initBattle(playerCard, cpuCard) {
   return playerFirst ? battle : cpuTurn(battle)
 }
 
-/** 防御による軽減率: def が大きいほど頭打ちで効く (def=100 で半減) */
+/** Mitigation rate by defense: the larger def is, the more it saturates (def=100 halves the damage) */
 function mitigation(def) {
   return 100 / (100 + def)
 }
 
-/** ダメージ計算 */
+/** Damage calculation */
 function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
   const atkVal = attacker.atk * attackerBuffs.atkMul
   const defVal = defender.def * defenderBuffs.defMul
   if (isSkill) {
     switch (attacker.skill.effect) {
       case 'power_strike':
-        // 防御を半分貫通する強力な一撃 (通常攻撃の約1.5〜1.7倍)
+        // A powerful blow that pierces half of the defense (about 1.5 to 1.7 times a normal attack)
         return Math.max(1, Math.round(atkVal * 1.3 * mitigation(defVal / 2)))
       case 'heal':
         return 0
@@ -43,7 +43,7 @@ function calcDamage(attacker, defender, isSkill, attackerBuffs, defenderBuffs) {
   return Math.max(1, Math.round(atkVal * mitigation(defVal) * barrier))
 }
 
-/** バフのターン経過処理 */
+/** Advance the turns of buffs */
 function tickBuffs(buffs) {
   return {
     ...buffs,
@@ -56,7 +56,7 @@ function tickBuffs(buffs) {
   }
 }
 
-/** スキル発動時のバフ適用 */
+/** Apply the buff when a skill is used */
 function applySkillBuff(buffs, skillEffect) {
   switch (skillEffect) {
     case 'speed_boost':    return { ...buffs, boostTurns: 2 }
@@ -66,7 +66,7 @@ function applySkillBuff(buffs, skillEffect) {
   }
 }
 
-/** プレイヤーアクションを適用してバトル状態を更新 */
+/** Apply the player action and update the battle state */
 export function applyPlayerAction(battle, action) {
   if (!battle || battle.status !== 'ongoing') return battle
 
@@ -78,7 +78,7 @@ export function applyPlayerAction(battle, action) {
   let newBuffs      = { ...buffs, player: { ...buffs.player }, cpu: { ...buffs.cpu } }
   let newSkillUsed  = { ...skillUsed }
 
-  // スキル使用制限チェック
+  // Check the skill use limit
   if (isSkill && skillUsed.player >= 2) {
     return { ...battle, log: [...log, 'No skill uses left!'] }
   }
@@ -103,11 +103,11 @@ export function applyPlayerAction(battle, action) {
     newLog.push(`${playerCard.name} attacks! ${cpuCard.name} takes ${dmg} damage!`)
   }
 
-  // バフのターン経過
+  // Advance the buff turns
   newBuffs.player = tickBuffs(newBuffs.player)
   newBuffs.cpu    = tickBuffs(newBuffs.cpu)
 
-  // 勝敗チェック
+  // Win/loss check
   if (newCpuCard.currentHp <= 0) {
     newCpuCard.currentHp = 0
     newLog.push(`${cpuCard.name} is defeated!`)
@@ -122,7 +122,7 @@ export function applyPlayerAction(battle, action) {
     }
   }
 
-  // CPUターンへ
+  // Go to the CPU turn
   return cpuTurn({
     ...battle,
     playerCard: newPlayerCard,
@@ -135,7 +135,7 @@ export function applyPlayerAction(battle, action) {
   })
 }
 
-/** CPUのアクションを決定・適用 */
+/** Decide and apply the CPU action */
 export function cpuTurn(battle) {
   const { playerCard, cpuCard, buffs, log, skillUsed } = battle
   let newLog = [...log]
@@ -144,7 +144,7 @@ export function cpuTurn(battle) {
   let newBuffs      = { ...buffs, player: { ...buffs.player }, cpu: { ...buffs.cpu } }
   let newSkillUsed  = { ...skillUsed }
 
-  // CPUのスキル判断
+  // CPU skill decision
   const canUseSkill = skillUsed.cpu < 2
   const hpRatio     = cpuCard.currentHp / cpuCard.hp
   const useSkill    = canUseSkill && (hpRatio < 0.35 || Math.random() < 0.3)

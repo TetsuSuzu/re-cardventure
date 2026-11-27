@@ -1,36 +1,36 @@
-/** 属性の内部識別子(src/systems/lifeformLogic.js の ELEMENT_IDS と同じ) */
+/** Internal identifiers of elements (same as ELEMENT_IDS in src/systems/lifeformLogic.js) */
 export const ELEMENT_IDS = ['fire', 'water', 'wind', 'earth', 'light', 'dark']
 
-/** trait の内部識別子(src/systems/lifeformLogic.js の TRAIT_IDS と同じ) */
+/** Internal identifiers of traits (same as TRAIT_IDS in src/systems/lifeformLogic.js) */
 export const TRAIT_IDS = ['brave', 'wise', 'swift', 'bond', 'cautious', 'wild']
 
-/** 選択肢タイプの内部識別子 */
+/** Internal identifiers of choice types */
 export const CHOICE_TYPES = ['brave', 'wise', 'swift', 'bond', 'cautious', 'wild']
 
-/** 選択肢タイプの既定値 */
+/** Default value of the choice type */
 export const DEFAULT_CHOICE_TYPE = 'brave'
 
-/** 属性の既定値 */
+/** Default value of the element */
 export const DEFAULT_ELEMENT = 'light'
 
-/** 文字列なら前後の空白を除いて小文字化し、それ以外は null を返す */
+/** If a string, trim the surrounding whitespace and lowercase it; otherwise return null */
 function normalize(value) {
   return typeof value === 'string' ? value.trim().toLowerCase() : null
 }
 
-/** 許可リストに含まれなければ既定値を返す選択肢タイプの補正 */
+/** Correct a choice type: return the default if it is not in the allow list */
 export function sanitizeChoiceType(value) {
   const v = normalize(value)
   return CHOICE_TYPES.includes(v) ? v : DEFAULT_CHOICE_TYPE
 }
 
-/** 許可リストに含まれなければ既定値を返す属性の補正 */
+/** Correct an element: return the default if it is not in the allow list */
 export function sanitizeElement(value) {
   const v = normalize(value)
   return ELEMENT_IDS.includes(v) ? v : DEFAULT_ELEMENT
 }
 
-/** 許可リストに含まれなければ null を返す trait の補正 */
+/** Correct a trait: return null if it is not in the allow list */
 export function sanitizeTrait(value) {
   const v = normalize(value)
   return TRAIT_IDS.includes(v) ? v : null

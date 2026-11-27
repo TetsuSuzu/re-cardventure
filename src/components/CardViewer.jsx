@@ -35,7 +35,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
       style={{ '--elem-color': elemColor }}
     >
       <div className="card__inner">
-        {/* 名前・レアリティ */}
+        {/* Name and rarity */}
         <div className="card__top">
           <div className="card__title">
             <div className="card__name">{card.name}</div>
@@ -49,7 +49,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
           </div>
         </div>
 
-        {/* イラスト (カードの主役) */}
+        {/* Illustration (the star of the card) */}
         <div className="card__image">
           {card.imageUrl ? (
             <img src={card.imageUrl} alt={card.name} />
@@ -68,7 +68,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
           )}
         </div>
 
-        {/* ステータス */}
+        {/* Stats */}
         <div className="card__stats">
           <div className="card__stat"><span>❤️ HP</span><strong>{card.hp}</strong></div>
           <div className="card__stat"><span>⚔️ ATK</span><strong>{card.atk}</strong></div>
@@ -76,7 +76,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
           <div className="card__stat"><span>💨 SPD</span><strong>{card.spd}</strong></div>
         </div>
 
-        {/* スキル */}
+        {/* Skill */}
         {card.skill && (
           <div className="card__skill">
             <div className="card__skill-name">✦ {card.skill.name}</div>
@@ -84,7 +84,7 @@ export default function CardViewer({ card, animated = false, size = 'md' }) {
           </div>
         )}
 
-        {/* フレーバーテキスト */}
+        {/* Flavor text */}
         {card.flavorText && (
           <div className="card__flavor">{card.flavorText}</div>
         )}

@@ -1,34 +1,34 @@
-/** 表示名テーブル: 内部識別子 → 画面表示用の文字列。UI だけが参照し、ロジック層は依存しない */
+/** Display name tables: internal identifier → string for the screen. Only the UI refers to them, and the logic layer does not depend on them */
 
-/** 属性の表示名 (キーは Element_Id) */
+/** Display names of elements (the keys are Element_Id) */
 export const ELEMENT_NAMES = { fire: 'Fire', water: 'Water', wind: 'Wind', earth: 'Earth', light: 'Light', dark: 'Dark' }
 
-/** 属性アイコン (CardViewer / LifeformPanel から移設) */
+/** Element icons (moved from CardViewer / LifeformPanel) */
 export const ELEMENT_ICONS = { fire: '🔥', water: '💧', wind: '🌀', earth: '🪨', light: '✨', dark: '🌑' }
 
-/** 属性カラー (CardViewer から移設) */
+/** Element colors (moved from CardViewer) */
 export const ELEMENT_COLORS = {
   fire: '#ff6b35', water: '#4a9eff', wind: '#7ae582',
   earth: '#c9a84c', light: '#ffd84a', dark: '#9c27b0',
 }
 
-/** 成長ステージの表示名 (STAGES と同じ並び順・添字でアクセスする) */
+/** Display names of growth stages (accessed with the same order and index as STAGES) */
 export const STAGE_NAMES = ['Hatchling', 'Juvenile', 'Adult', 'Perfect', 'Ultimate']
 
-/** trait の表示名 (キーは Trait_Id。lone は trait が無い場合の既定値) */
+/** Display names of traits (the keys are Trait_Id. lone is the default when there is no trait) */
 export const TRAIT_NAMES = {
   brave: 'Brave', wise: 'Sage', swift: 'Swift', bond: 'Bonded',
   cautious: 'Cautious', wild: 'Wild', lone: 'Lone',
 }
 
-/** レアリティの表示名 (キーは R / SR / SSR) */
+/** Display names of rarities (the keys are R / SR / SSR) */
 export const RARITY_NAMES = {
   R:   { label: 'R',   description: 'Common' },
   SR:  { label: 'SR',  description: 'Rare' },
   SSR: { label: 'SSR', description: 'Super Rare' },
 }
 
-/** スキルの既定名・説明 (キーは effect) */
+/** Default names and descriptions of skills (the keys are effect) */
 export const SKILL_DEFAULTS = {
   power_strike:   { name: 'Blazing Strike',  description: 'A fierce blow that pierces half the target\u2019s defense.' },
   speed_boost:    { name: 'Gale Step',       description: 'Greatly boosts speed for 2 turns.' },
@@ -36,12 +36,12 @@ export const SKILL_DEFAULTS = {
   bond_surge:     { name: 'Bond Surge',      description: 'Raises all stats for 1 turn.' },
 }
 
-/** 既定の言語 */
+/** Default language */
 export const DEFAULT_LOCALE = 'en'
 
 /**
- * 言語ごとのテーブル。第二言語は同じ形の並列テーブルを追加すれば足せる
- * (例: ja: { element: ELEMENT_NAMES_JA, ... })
+ * Tables per language. A second language can be added by adding a parallel table of the same shape
+ * (example: ja: { element: ELEMENT_NAMES_JA, ... })
  */
 const LOCALE_TABLES = {
   en: {
@@ -55,7 +55,7 @@ const LOCALE_TABLES = {
   },
 }
 
-/** id を例外なく文字列化する (Symbol などでも落とさない) */
+/** Convert an id to a string without throwing (does not fail even for a Symbol and the like) */
 function stringifyId(id) {
   try {
     return String(id)
@@ -65,10 +65,10 @@ function stringifyId(id) {
 }
 
 /**
- * 表示名を返す。
+ * Return the display name.
  * category: 'element' | 'stage' | 'trait' | 'rarityLabel' | 'rarityDescription' | 'skillName' | 'skillDescription'
- * 未知の id・null・undefined・不正なカテゴリでは例外を投げず、id を文字列化して返す。
- * stage は添字 (数値、または '2' のような数値文字列) で引く。
+ * For an unknown id, null, undefined, or an invalid category, it does not throw and returns the id converted to a string.
+ * stage is looked up by index (a number, or a numeric string such as '2').
  */
 export function getDisplayName(category, id, locale = DEFAULT_LOCALE) {
   const fallback = stringifyId(id)

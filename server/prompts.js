@@ -1,4 +1,4 @@
-/** Bedrockへ送るプロンプトテンプレート群 */
+/** Prompt templates sent to Bedrock */
 
 export function buildLifeformPrompt() {
   return `You are a creature designer for a gentle, family-friendly fantasy adventure game.
@@ -79,13 +79,13 @@ Output format (JSON only):
   "skillDescription": "Skill description"
 }`
 }
-/** 挿絵の prompt に入れる本文の最大文字数(長すぎると絵が散るので切る) */
+/** Maximum number of characters of the body put into the illustration prompt (cut because a body that is too long scatters the picture) */
 const MAX_ILLUSTRATION_NARRATIVE_CHARS = 800
 
 /**
- * 冒険シーンの挿絵の prompt。シーンのタイトルと本文をもとにする。
- * 場面の指定(タイトル・本文)を先頭に置き、相棒の外見・属性・画風は後ろに回す(場面に合う絵にするため)。
- * 画像は 1:1 で返ってくるので、末尾の指示で、横長の枠に切り取られても主役が残るよう中央に置かせる。
+ * Prompt for an adventure scene illustration. Based on the scene title and body.
+ * The scene specification (title, body) goes first, and the partner appearance, element, and art style come after (so that the picture fits the scene).
+ * The image comes back as 1:1, so the closing instruction makes the subject sit in the center so that it remains even if cropped to a wide frame.
  */
 export function buildIllustrationPrompt({ sceneTitle, narrative, lifeformAppearance, element } = {}) {
   const title = String(sceneTitle ?? '').trim()

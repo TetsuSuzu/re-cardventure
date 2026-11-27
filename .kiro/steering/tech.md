@@ -1,85 +1,85 @@
-# 技術スタック
+# Tech stack
 
-## フロントエンド(リポジトリルート)
-- React 18(`react` / `react-dom` `^18.3.1`)+ Vite 5(`vite` `^5.4.10`、`@vitejs/plugin-react` `^4.3.1`)。JavaScript(`.jsx` / `.js`)のみで TypeScript は使わない。
-- ESM (`"type": "module"`)。
-- 状態管理は `useReducer` + `createContext`(`src/systems/gameState.js` の `gameReducer`、`App.jsx` の `GameContext` / `useGame`)。外部の状態管理ライブラリは使わない。
-- スタイルは通常の `.css` を side-effect import する。CSS Modules ではない(README/docs の記述は古い)。
-- リンター・フォーマッタの設定はない。
-- テストは Vitest(`^3.2.7`)+ fast-check(`^4.11.0`)+ jsdom(`^31.0.1`)。`npm test`(`vitest run`)で実行する。設定は `vitest.config.js`(`.jsx` を読むため `esbuild.jsx` は `'automatic'`)。コンポーネントは `react-dom/server` で描画してテストする。
+## Frontend (repository root)
+- React 18 (`react` / `react-dom` `^18.3.1`) + Vite 5 (`vite` `^5.4.10`, `@vitejs/plugin-react` `^4.3.1`). JavaScript (`.jsx` / `.js`) only; TypeScript is not used.
+- ESM (`"type": "module"`).
+- State management is `useReducer` + `createContext` (`gameReducer` in `src/systems/gameState.js`, `GameContext` / `useGame` in `App.jsx`). No external state management library is used.
+- Styles are plain `.css` files imported for their side effects. This is not CSS Modules (the descriptions in README/docs are old).
+- There is no linter or formatter configuration.
+- Tests use Vitest (`^3.2.7`) + fast-check (`^4.11.0`) + jsdom (`^31.0.1`). Run them with `npm test` (`vitest run`). The configuration is `vitest.config.js` (`esbuild.jsx` is `'automatic'` in order to read `.jsx`). Components are tested by rendering them with `react-dom/server`.
 
-## バックエンド(`server/`)
-- Node.js (Dockerfile は `node:22-alpine`) + Express 4(`^4.19.2`)。独自の `package.json` を持つ ESM。
-- 依存: `@aws-sdk/client-bedrock-runtime`(`^3.600.0`), `cors`(`^2.8.5`), `dotenv`(`^16.4.5`), `express`(`^4.19.2`)。
-- Amazon Bedrock(テキストの既定リージョンは `ap-northeast-1`)
-  - テキスト: `jp.anthropic.claude-haiku-4-5-20251001-v1:0`(`BEDROCK_TEXT_MODEL` で変更可)。README/docs の Claude 3.5 Sonnet は古い記述。
-  - テキスト用クライアントは `bedrock.js` の読み込み時に `AWS_REGION` を読む。`index.js` の `dotenv.config()` はそれより後に実行されるので、`server/.env` の `AWS_REGION` はテキスト用クライアントには反映されない(OS の環境変数なら反映される。コードの読み取りで、実機では未検証)。
-  - 画像: us-west-2 の Stable Image Core(`stability.stable-image-core-v1:1`)。リクエスト本文は `{ prompt, aspect_ratio: '1:1', output_format: 'jpeg' }`、戻り値は `data:image/jpeg;base64,...` の文字列。解像度(幅・高さ)はコードでは指定していない。
-    - モデルは `BEDROCK_IMAGE_MODEL`、リージョンは `BEDROCK_IMAGE_REGION`(既定 `us-west-2`)で変更できる。テキスト生成とは別のクライアントで呼ぶ(`server/bedrock.js`)。画像用クライアントは初回の呼び出し時に作るので、`server/.env` の `BEDROCK_IMAGE_REGION` は反映される。
-    - このモデルは LEGACY で、2027-05-09 まで利用できる(`stableImage.js` の定数のコメント)。期限前に別のモデルへ移す。
-    - リクエストの組み立てとレスポンスの解析は `server/stableImage.js`(AWS SDK に依存しない純粋関数。`stableImage.test.js` でテストする)。`finish_reasons[0]` が `null` 以外(フィルター・推論エラー)や画像なしのときは例外にする。
-    - JPEG にしているのは、PNG だと 1 枚が base64 で 1〜2MB になり、localStorage(約 5MB)がすぐ溢れるため(`stableImage.js` のコメントによる見積もりで、実測ではない)。
-    - 失敗時(フィルター、モデルへのアクセス不可など)は画像なしで続行する。ルートが `imageBase64: null` を返し、カードは属性アイコンのプレースホルダー表示になる。
-    - ECS のタスクロールに、us-west-2 の対象モデルへの `bedrock:InvokeModel` が必要(タスクロールの定義はこのリポジトリにないため、実際の権限は未確認)。
-    - 以前使っていた Titan Image Generator v2 は、東京・バージニア北部のどちらでも使えなかったため外した。
-- API(`server/index.js` で `/api/story`・`/api/card`・`/api/image` に `routes/` をマウント):
-  - `GET  /api/health`(`{ status: 'ok' }` を返す)
+## Backend (`server/`)
+- Node.js (the Dockerfile uses `node:22-alpine`) + Express 4 (`^4.19.2`). ESM with its own `package.json`.
+- Dependencies: `@aws-sdk/client-bedrock-runtime` (`^3.600.0`), `cors` (`^2.8.5`), `dotenv` (`^16.4.5`), `express` (`^4.19.2`).
+- Amazon Bedrock (the default region for text is `ap-northeast-1`)
+  - Text: `jp.anthropic.claude-haiku-4-5-20251001-v1:0` (changeable with `BEDROCK_TEXT_MODEL`). The Claude 3.5 Sonnet in README/docs is an old description.
+  - The text client reads `AWS_REGION` when `bedrock.js` is loaded. `dotenv.config()` in `index.js` runs after that, so `AWS_REGION` in `server/.env` is not applied to the text client (an OS environment variable is applied. This comes from reading the code and has not been verified on a real machine).
+  - Image: Stable Image Core in us-west-2 (`stability.stable-image-core-v1:1`). The request body is `{ prompt, aspect_ratio: '1:1', output_format: 'jpeg' }`, and the return value is a string `data:image/jpeg;base64,...`. The resolution (width and height) is not specified in the code.
+    - The model can be changed with `BEDROCK_IMAGE_MODEL` and the region with `BEDROCK_IMAGE_REGION` (default `us-west-2`). It is called with a client separate from text generation (`server/bedrock.js`). The image client is created on the first call, so `BEDROCK_IMAGE_REGION` in `server/.env` is applied.
+    - This model is LEGACY and is available until 2027-05-09 (a comment on a constant in `stableImage.js`). Move to another model before the deadline.
+    - Building the request and parsing the response are in `server/stableImage.js` (pure functions that do not depend on the AWS SDK. Tested by `stableImage.test.js`). It throws an exception when `finish_reasons[0]` is anything other than `null` (a filter or an inference error) or when there is no image.
+    - JPEG is used because a PNG becomes 1–2 MB per image in base64 and quickly overflows localStorage (about 5 MB) (an estimate from a comment in `stableImage.js`, not a measurement).
+    - On failure (a filter, no access to the model, and so on), it continues without an image. The route returns `imageBase64: null`, and the card shows the element-icon placeholder.
+    - The ECS task role needs `bedrock:InvokeModel` on the target model in us-west-2 (the task role definition is not in this repository, so the actual permission is unconfirmed).
+    - Titan Image Generator v2, which was used before, was removed because it could not be used in either Tokyo or N. Virginia.
+- API (`server/index.js` mounts `routes/` at `/api/story`, `/api/card`, and `/api/image`):
+  - `GET  /api/health` (returns `{ status: 'ok' }`)
   - `POST /api/story/lifeform`
   - `POST /api/story/scene`
   - `POST /api/card/generate`
   - `POST /api/image/illustration`
   - `POST /api/image/card`
-- 各ルートは Bedrock 失敗時に `_fallback: true` を付けて 200 でモックデータを返す(画像は `imageBase64: null`)。`/api/story/scene` は、AI の返答の `choices` が配列でない・3 件未満のときも不正としてフォールバックする。`/api/card/generate` のフォールバックは固定の英語文言(`Hand of Fate` など)。
-- `POST /api/image/illustration` は `sceneTitle` / `narrative` / `lifeformAppearance` / `element` を受け取る(選んだ選択肢は送らない)。プロンプトは `buildIllustrationPrompt` で作り、本文は 800 文字で切る。
-- プロンプトは `server/prompts.js`(すべて英語。画像プロンプトも英語)。AI の返答は `extractJson` で JSON を抽出する。
-- プロンプトでは Bedrock のガードレールが反応しやすい暴力的な語を避ける。
-- AI には属性と選択肢タイプを内部識別子で返させ、`server/validators.js`(`sanitizeElement` / `sanitizeChoiceType` / `sanitizeTrait`)で許可リストに照らして補正する。
-- JSON ボディ上限 10mb。CORS は localhost:5173、127.0.0.1:5173、`FRONTEND_ORIGINS`(カンマ区切り)を許可。
-- Dockerfile(`server/`): `node:22-alpine`、`npm ci --omit=dev`、非 root の `node` ユーザーで `node index.js` を実行、`EXPOSE 3001`。
+- When Bedrock fails, each route attaches `_fallback: true` and returns mock data with 200 (for images, `imageBase64: null`). `/api/story/scene` also treats the AI response as invalid and falls back when `choices` is not an array or has fewer than 3 items. The fallback of `/api/card/generate` is fixed English text (`Hand of Fate` and so on).
+- `POST /api/image/illustration` receives `sceneTitle` / `narrative` / `lifeformAppearance` / `element` (the chosen option is not sent). The prompt is built by `buildIllustrationPrompt`, and the body is cut at 800 characters.
+- The prompts are in `server/prompts.js` (all English; the image prompt is also English). The AI response is turned into JSON by `extractJson`.
+- The prompts avoid violent words that tend to trigger Bedrock guardrails.
+- The AI is made to return the element and the choice type as internal identifiers, and `server/validators.js` (`sanitizeElement` / `sanitizeChoiceType` / `sanitizeTrait`) corrects them against the allow lists.
+- JSON body limit is 10mb. CORS allows localhost:5173, 127.0.0.1:5173, and `FRONTEND_ORIGINS` (comma-separated).
+- Dockerfile (`server/`): `node:22-alpine`, `npm ci --omit=dev`, runs `node index.js` as the non-root `node` user, `EXPOSE 3001`.
 
-## インフラ
-- フロントエンド: AWS Amplify(`VITE_*` 変数は Amplify の環境変数にも設定する)。
-- API: ECS Fargate(IAM ロールで認証、本番では AWS キー不要)。ALB / CloudFront 経由(CloudFront → ALB → ECS の順。README のデプロイ節の記載で、このリポジトリにあるインフラ定義は `infra/schedule.yaml` だけ)。
-- `infra/schedule.yaml`(CloudFormation。パラメータ `ClusterName` = `re-cardventure`、`ServiceName` = `re-cardventure-api`): ECS を平日 9:00〜21:00 JST のみ稼働させる。毎日 21:00 に EventBridge Scheduler が `DesiredCount=0`、毎日 9:00 に Lambda(Python 3.12)を呼び、Lambda が土日と祝日(内閣府の祝日 CSV で判定)を除いて `DesiredCount=1` にする。祝日の取得に失敗したときは起動を優先する。ALB 等は止めず、停止中はフロントがメンテナンス画面を出す。
+## Infrastructure
+- Frontend: AWS Amplify (also set the `VITE_*` variables in the Amplify environment variables).
+- API: ECS Fargate (authenticated with an IAM role; no AWS keys are needed in production). Through ALB / CloudFront (in the order CloudFront → ALB → ECS. This is from the deploy section of the README; the only infrastructure definition in this repository is `infra/schedule.yaml`).
+- `infra/schedule.yaml` (CloudFormation. Parameters `ClusterName` = `re-cardventure`, `ServiceName` = `re-cardventure-api`): runs ECS only on weekdays from 9:00 to 21:00 JST. Every day at 21:00 EventBridge Scheduler sets `DesiredCount=0`, and every day at 9:00 it calls a Lambda (Python 3.12), which sets `DesiredCount=1` except on weekends and holidays (determined with the Cabinet Office holiday CSV). If fetching the holidays fails, starting up takes priority. The ALB and the like are not stopped, and while it is stopped the frontend shows the maintenance screen.
 
-## コマンド
+## Commands
 
-| 用途 | コマンド | 場所 |
+| Purpose | Command | Where |
 |---|---|---|
-| 依存インストール | `npm install` | ルートと `server/` の両方 |
-| フロント開発サーバー | `npm run dev`(5173) | ルート |
-| ビルド | `npm run build` | ルート(出力は `dist/`) |
-| ビルド確認 | `npm run preview` | ルート |
-| テスト実行 | `npm test`(`vitest run`) | ルート |
-| API サーバー起動 | `npm run server` または `node index.js` | ルート / `server/` |
-| API の Docker ビルド | `docker build` | コンテキストは `server/` |
+| Install dependencies | `npm install` | Both the root and `server/` |
+| Frontend dev server | `npm run dev` (5173) | Root |
+| Build | `npm run build` | Root (output is `dist/`) |
+| Check the build | `npm run preview` | Root |
+| Run tests | `npm test` (`vitest run`) | Root |
+| Start the API server | `npm run server` or `node index.js` | Root / `server/` |
+| Docker build of the API | `docker build` | Context is `server/` |
 
-- dev サーバーは `/api` を `http://localhost:3001` にプロキシする(`vite.config.js`。`base` は `'./'`)。
-- 開発サーバーやウォッチ系コマンドは常駐するので、エージェントは実行せずユーザーに任せる。
-- `npm test`(`vitest run`)は実行して終了するコマンドなので、エージェントも実行してよい。
-- テストは既定で `node` 環境。`localStorage` が必要なテストは、ファイル先頭に `// @vitest-environment jsdom` を書いて jsdom に切り替える。
-- テストは開発サーバー・API・Bedrock を使わない。`server/*.test.js` もルートの vitest で実行される(`server/` で別途実行する必要はない)。
+- The dev server proxies `/api` to `http://localhost:3001` (`vite.config.js`. `base` is `'./'`).
+- Dev servers and watch-type commands stay running, so the agent does not run them and leaves them to the user.
+- `npm test` (`vitest run`) is a command that runs and exits, so the agent may also run it.
+- Tests use the `node` environment by default. A test that needs `localStorage` writes `// @vitest-environment jsdom` at the top of the file to switch to jsdom.
+- Tests do not use the dev server, the API, or Bedrock. `server/*.test.js` is also run by the root vitest (there is no need to run it separately in `server/`).
 
-## Kiro の hooks(`.kiro/hooks/`)
-- 設定は `version: "v1"` の JSON を `.kiro/hooks/*.json` に置く。
-- `run-tests-and-build.json`: エージェントが応答を終えるたび(`Stop`)に `npm test` と `npm run build` を実行する。英語化の途中で、テストは通ってもビルドが失敗する不具合(`BattleScene.jsx` の文字列)があったため。どちらも自分で終了するコマンドで、常駐しない。依存を入れていない作業ツリーでは `npm test` が失敗するので、その場合は `enabled: false` にするか、先に `npm install` する。
-- `guard-gitignore.json`: `.gitignore` が保存されたとき(`PostFileSave`、`matcher` は `.gitignore` のパス)に `node .kiro/hooks/check-gitignore.mjs` を実行する。`.kiro` を含む行(コメントと `!` で始まる行を除く)があると、行番号つきで知らせて終了コード 1 になる。Kiroween のルールで、`.kiro` やサブフォルダを `.gitignore` に入れると失格になることがあるため。`.kiro/` は `.gitignore` に入れない。
-- `check-gitignore.mjs` は、サンプルの `.gitignore` 10 通りで動作を確かめた。
+## Kiro hooks (`.kiro/hooks/`)
+- Put a JSON file with `version: "v1"` in `.kiro/hooks/*.json` for the configuration.
+- `run-tests-and-build.json`: runs `npm test` and `npm run build` every time the agent finishes a response (`Stop`). This was added because, during the English localization, there was a defect where the build failed even though the tests passed (a string in `BattleScene.jsx`). Both are commands that exit by themselves and do not stay running. In a working tree without dependencies installed, `npm test` fails, so in that case set `enabled: false` or run `npm install` first.
+- `guard-gitignore.json`: when `.gitignore` is saved (`PostFileSave`, with `matcher` being the path of `.gitignore`), runs `node .kiro/hooks/check-gitignore.mjs`. If there is a line containing `.kiro` (excluding comments and lines that start with `!`), it reports it with the line number and exits with code 1. This is because, under the Kiroween rules, putting `.kiro` or a subfolder in `.gitignore` can lead to disqualification. Do not put `.kiro/` in `.gitignore`.
+- `check-gitignore.mjs` was checked against 10 sample `.gitignore` files.
 
-## 環境変数
+## Environment variables
 
-フロント(ルートの `.env`、雛形は `.env.example`。雛形の値は `VITE_USE_MOCK=true`、`VITE_API_BASE_URL=http://localhost:3001`、`VITE_LOGIN_PASSWORD=your_password_here`):
-- `VITE_USE_MOCK`: `'false'` 以外ならモックモード(サーバー・AWS 不要)。未設定でもモック。
-- `VITE_API_BASE_URL`: API の接続先(末尾スラッシュは除去される)。未設定なら相対パス(dev は Vite proxy)。
-- `VITE_LOGIN_PASSWORD`: 未設定ならログインなし。クライアントに埋め込まれるため機密にならない。
+Frontend (the root `.env`, template `.env.example`. The template values are `VITE_USE_MOCK=true`, `VITE_API_BASE_URL=http://localhost:3001`, `VITE_LOGIN_PASSWORD=your_password_here`):
+- `VITE_USE_MOCK`: mock mode if anything other than `'false'` (no server or AWS needed). Mock even when unset.
+- `VITE_API_BASE_URL`: the API endpoint (a trailing slash is removed). A relative path when unset (dev uses the Vite proxy).
+- `VITE_LOGIN_PASSWORD`: no login when unset. It is embedded in the client, so it is not confidential.
 
-サーバー(`server/.env`、雛形は `server/.env.example`):
+Server (`server/.env`, template `server/.env.example`):
 - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION`
-- `BEDROCK_TEXT_MODEL` / `BEDROCK_IMAGE_MODEL` / `BEDROCK_IMAGE_REGION`(画像生成のリージョン。既定 `us-west-2`。`AWS_REGION` はテキスト生成用)
-- `PORT`(既定 3001)
-- `FRONTEND_ORIGINS`(`.env.example` には未記載)
+- `BEDROCK_TEXT_MODEL` / `BEDROCK_IMAGE_MODEL` / `BEDROCK_IMAGE_REGION` (the region for image generation. Default `us-west-2`. `AWS_REGION` is for text generation)
+- `PORT` (default 3001)
+- `FRONTEND_ORIGINS` (not listed in `.env.example`)
 
-## 開発時の注意
-- ローカルで AWS なしに動かすなら、ルートの `.env` で `VITE_USE_MOCK=true`。
-- 実 API で動かすなら `VITE_USE_MOCK=false` にして `server/.env` に AWS 認証情報を設定し、API サーバーを起動する。
-- `.env` は秘密情報を含むのでコミットしない。
+## Notes for development
+- To run locally without AWS, set `VITE_USE_MOCK=true` in the root `.env`.
+- To run against the real API, set `VITE_USE_MOCK=false`, set the AWS credentials in `server/.env`, and start the API server.
+- `.env` contains secrets, so do not commit it.

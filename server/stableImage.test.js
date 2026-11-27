@@ -8,9 +8,9 @@ import {
   parseImageResponse
 } from './stableImage.js'
 
-// Bedrock は呼ばない。リクエスト本文の組み立てとレスポンスの読み取りだけを検証する。
+// Bedrock is not called. Only the building of the request body and the reading of the response are verified.
 
-/** 空白だけではない prompt */
+/** A prompt that is not only whitespace */
 const arbPrompt = fc.string({ minLength: 1, maxLength: 300 }).filter((s) => s.trim() !== '')
 
 describe('defaults', () => {
