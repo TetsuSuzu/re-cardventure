@@ -24,6 +24,7 @@ Out of scope: the round-based flow of the battle, the rule that decides who acts
 - **Strong**: A relation of an attacker's Element against a defender's Element. The attacker is Strong when the Element_Chart says so.
 - **Weak**: A relation of an attacker's Element against a defender's Element. The attacker is Weak when the defender's Element is Strong against the attacker's Element and the attacker is not Strong against the defender's Element.
 - **Neutral**: Neither Strong nor Weak.
+- **Clash**: The relation of two Elements that are Strong against each other (`light` and `dark`). Both sides deal ×1.3 damage to each other.
 - **Effectiveness_Multiplier**: The factor applied to the damage because of the relation of the two Elements: 1.3 (Strong), 0.8 (Weak), or 1.0 (Neutral).
 - **Skill_Buff**: The effect that a skill adds to its user: `wisdom_barrier` (Sage's Ward), `speed_boost` (Gale Step), and `bond_surge` (Bond Surge).
 - **Own_Turn**: One action of the owner of a Skill_Buff. A Skill_Buff that lasts N turns lasts for N actions of its owner (see Requirement 1).
@@ -83,7 +84,7 @@ The following were also confirmed together with this decision: a Skill_Buff is c
 
 #### Acceptance Criteria
 
-1. WHILE the party select screen shows an Opponent, THE Game SHALL show, for each Partner, the relation of the Partner's Element against the Opponent's Element: the text "Strong" when it is Strong, the text "Weak" when it is Weak, and nothing when it is Neutral.
+1. WHILE the party select screen shows an Opponent, THE Game SHALL show, for each Partner, the relation of the Partner's Element against the Opponent's Element: the text "Strong" when it is Strong, the text "Weak" when it is Weak, and nothing when it is Neutral. WHEN the two Elements are `light` and `dark` (a Clash), THE Game SHALL show the text "Clash" instead of "Strong", because the Opponent's attacks on that Partner are also multiplied by 1.3. The badge of a Clash SHALL have a `title` that reads "Both sides deal extra damage".
 2. THE Game SHALL show the relation on or next to the Partner's button, in a place that is readable at a screen width of 360 px, 768 px, and 1280 px, and SHALL NOT change the card size.
 3. WHEN a damaging action is Strong, THE Game SHALL add the line "It's super effective!" to the battle log right after the line that reports the damage.
 4. WHEN a damaging action is Weak, THE Game SHALL add the line "It's not very effective..." to the battle log right after the line that reports the damage.
@@ -155,7 +156,7 @@ The following were also confirmed together with this decision: a Skill_Buff is c
 
 1. THE Test_Suite SHALL verify the Element_Chart and the Effectiveness_Multiplier with fast-check property tests of at least 100 runs, including: for every pair of Elements the multiplier is 1.3, 1.0, or 0.8; `light` and `dark` are Strong against each other; each of the four Elements of the cycle is Strong against exactly one Element and Weak against exactly one Element; a Strong relation of one side is a Weak relation of the other side within the cycle; the damage is at least 1 for any stats, any Elements, and any buffs.
 2. THE Test_Suite SHALL verify each Skill_Buff with concrete examples: the barrier halves the next damage taken and ends at the owner's next action, the speed boost changes the order of a Round only while it is active and for two actions, the bond surge raises attack, defense, and speed for one action, and each effect ends when the battle ends.
-3. THE Test_Suite SHALL verify the log lines of Requirement 3 for a Strong, a Weak, and a Neutral action, and the relation text of the party select screen.
+3. THE Test_Suite SHALL verify the log lines of Requirement 3 for a Strong, a Weak, and a Neutral action, and the relation text of the party select screen (Strong, Weak, Clash with its `title`, and nothing).
 4. THE Test_Suite SHALL verify that the Opponent of chapter 1 is never Strong against the first Partner's Element, for every Element of the Partner and every draw.
 5. THE Test_Suite SHALL keep the existing tests, and SHALL change an expected value only where the element advantages or the buff fixes change the result. THE final report of each task SHALL list each changed expectation and the reason.
 6. THE Test_Suite SHALL check that the engine plays the same actions in the same order as the engine before the round-based change in every battle in which both cards have the same Element or a Neutral relation and no skill buff is used, and SHALL state in a comment which cases are excluded because the buffs or the advantages change the result on purpose.
