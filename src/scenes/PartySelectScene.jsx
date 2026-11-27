@@ -1,5 +1,6 @@
 import { useGame } from '../App'
 import CardViewer from '../components/CardViewer'
+import ElementRelation from '../components/ElementRelation'
 import { getDisplayName } from '../systems/displayNames.js'
 import './PartySelectScene.css'
 
@@ -32,6 +33,7 @@ export default function PartySelectScene() {
               onClick={() => dispatch({ type: 'SELECT_BATTLE_MEMBER', payload: { index: i } })}
             >
               <CardViewer card={m.card} size="sm" />
+              {pendingCpuCard && <ElementRelation attackerElement={m.card.element} defenderElement={pendingCpuCard.element} />}
               <span className="party-select-scene__name">{m.card.name}</span>
               <span className="party-select-scene__stats">HP {m.card.hp} · ATK {m.card.atk} · SPD {m.card.spd}</span>
             </button>
