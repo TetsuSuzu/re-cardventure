@@ -48,8 +48,10 @@ export const initialState = {
 /**
  * How strong the CPU is in each chapter: scale = min(cap, base + step * chaptersCleared).
  * The scale multiplies hp, atk and def of the opponent. An exported object, so that the win rate simulation can try other numbers.
+ * Tuned with scripts/simulate-win-rate.mjs (see .kiro/specs/battle-balance-and-elements/balance-results.md). The cap does not bind
+ * in the first 10 chapters (the scale of chapter 10 is 1.84); it keeps later chapters from growing without limit.
  */
-export const CPU_SCALE = { base: 0.88, step: 0.12, cap: 1.6 }
+export const CPU_SCALE = { base: 0.94, step: 0.10, cap: 2.0 }
 
 /**
  * Draw the opponent of the battle on the road. The further the chapters progress, the stronger the CPU gets (CPU_SCALE).

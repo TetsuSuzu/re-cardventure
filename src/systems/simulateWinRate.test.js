@@ -57,7 +57,8 @@ describe('win rate simulation script', () => {
     expect(easy.stdout).toContain('base 0.2')
     expect(hard.stdout).toContain('base 3')
     expect(chapter1Wins(easy.stdout)).toBeGreaterThan(chapter1Wins(hard.stdout))
-    expect(run().stdout).toContain('base 0.88') // The default numbers are the numbers of the game
+    expect(run().stdout).toContain('base 0.94, step 0.1, cap 2') // The default numbers are the numbers of the game
+    expect(run().stdout).toContain('Rarity multipliers: R 1, SR 1.25, SSR 1.6')
     expect(run().stdout).toContain('Element multipliers: strong 1.3, weak 0.8')
     expect(run({ ELEMENT_STRONG_MUL: '1.2', ELEMENT_WEAK_MUL: '0.85' }).stdout).toContain('Element multipliers: strong 1.2, weak 0.85')
   })
