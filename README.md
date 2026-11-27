@@ -25,7 +25,7 @@ When a save exists, the title screen shows "Continue", which resumes from the to
 - Elements have advantages: water beats fire, fire beats wind, wind beats earth, earth beats water, and light and dark beat each other. A strong attack deals ×1.3 damage and a weak one ×0.8, and the battle log says "It's super effective!" or "It's not very effective...". The party select screen shows Strong, Weak, or Clash (light against dark) for each partner. In chapter 1, you never meet an opponent that is strong against your partner
 - Save data is stored in the browser's `localStorage` (it is not carried over to other devices or browsers)
 - In API mode, illustrations for the adventure scenes and card images are also generated. If an image cannot be created, the game continues without it and the card shows an element icon
-- If `VITE_LOGIN_PASSWORD` is set, a password (passphrase) entry screen appears first. The check is done in the browser, so it is only a simple gate
+- A password (passphrase) entry screen appears first, until it is passed once in the browser session. Only the value of `VITE_LOGIN_PASSWORD` passes; if it is unset or empty, Enter alone passes. The check is done in the browser, so it is only a simple gate
 - In API mode, if `/api/health` does not respond, a maintenance screen (with a Retry button) is shown
 
 ---
@@ -99,7 +99,7 @@ It plays whole adventures with the game's own reducer and battle engine (no serv
 ```
 VITE_USE_MOCK=true          # Anything other than false uses mock data (mock when unset, too)
 VITE_API_BASE_URL=http://localhost:3001   # Relative path when unset (via the Vite proxy in development)
-VITE_LOGIN_PASSWORD=your_password_here    # No login screen when unset or empty
+VITE_LOGIN_PASSWORD=your_password_here    # When unset or empty, Enter alone passes the login screen
 ```
 
 Variables that start with `VITE_` are included in the build output, so `VITE_LOGIN_PASSWORD` is not confidential.
@@ -165,7 +165,7 @@ flowchart LR
 
 **Image generation**: Stable Image Core (`stability.stable-image-core-v1:1`) is called in us-west-2. This model is not available in the Tokyo region, so only image generation uses a different region, set with `BEDROCK_IMAGE_REGION`. This model is LEGACY and is available until 2027-05-09. On failure, the game continues without an image (the card shows an element icon).
 
-**Login**: `VITE_LOGIN_PASSWORD` shows the in-game login screen; when it is empty, no login screen is shown. Amplify basic auth can be used instead. Use only one of them, or the player has to log in twice. See [docs/deploy.md](./docs/deploy.md) for how to turn basic auth off.
+**Login**: the in-game login screen is always shown until the player passes it once in the session. Only the value of `VITE_LOGIN_PASSWORD` passes; when it is empty, Enter alone passes (for development). The production build passes the passphrase. Amplify basic auth is not used now; if you turn it on, the player sees both the basic auth dialog and the login screen. See [docs/deploy.md](./docs/deploy.md) for how to turn basic auth off.
 
 **Maintenance screen**: when the front end cannot reach `/api/health`, it shows the maintenance screen with a Retry button.
 

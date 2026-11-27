@@ -53,7 +53,7 @@ export BEDROCK_TEXT_MODEL=jp.anthropic.claude-haiku-4-5-20251001-v1:0
 export BEDROCK_IMAGE_MODEL=stability.stable-image-core-v1:1 BEDROCK_IMAGE_REGION=us-west-2
 export ROLE_ARN=arn:aws:iam::<account-id>:role/<existing-role>   # optional: reuse an existing Lambda role
 export ROLE_NAME=my-cardventure-role            # optional: name of the role created by the stack
-export VITE_LOGIN_PASSWORD=<passphrase>         # optional: in-game login screen (empty = no login screen)
+export VITE_LOGIN_PASSWORD=<passphrase>         # passphrase of the in-game login screen (empty = Enter alone passes)
 export BASIC_AUTH_USER=<user> BASIC_AUTH_PASSWORD=<strong-password>   # optional: Amplify basic auth
 bash infra/deploy.sh
 ```
@@ -69,12 +69,15 @@ Template parameters (see `infra/template.yaml`): `Prefix`, `BedrockTextModel`, `
 
 ### Choosing how to protect the site
 
-Use **one** of the two gates, not both, or the player has to log in twice:
+The in-game login screen is always shown. Amplify basic auth is an optional second gate and is not used now:
 
-- `VITE_LOGIN_PASSWORD`: the in-game login screen. When it is empty, the login screen is not shown at all.
+- `VITE_LOGIN_PASSWORD`: the passphrase of the in-game login screen. The screen is shown until the player passes it once
+  in the browser session. When the value is empty, the screen is still shown and Enter alone passes it (for development).
+  The production build passes the passphrase, so production requires it.
   The value is built into the front-end bundle, so it is only a simple gate and not a secret.
 - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD`: Amplify basic auth (a browser dialog). Some company browsers do not show the
-  basic auth dialog, so this was not used for the OC environment. Use a strong password and never commit it.
+  basic auth dialog, so this is not used now. If you turn it on, the player sees both the basic auth dialog and the
+  login screen. Use a strong password and never commit it.
 
 > **Turning basic auth off.** Removing the `BasicAuthUser` / `BasicAuthPassword` parameters from the stack does **not**
 > turn basic auth off on an Amplify app where it was already enabled: the setting stays on the app. To turn it off, also run

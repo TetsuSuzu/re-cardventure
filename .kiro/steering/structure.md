@@ -31,7 +31,7 @@
 │   └─ .env.example
 └─ src/
     ├─ main.jsx, App.jsx, index.css
-    ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair. LoginScene.test.js (the login screen is shown only when VITE_LOGIN_PASSWORD is set) sits next to them
+    ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair
     ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them. ElementRelation (the Strong / Weak / Clash badge of the party select screen) is one of them
     └─ systems/          Logic that does not depend on the UI
         ├─ gameState.js      Reducer, initialState, and the rules for chapters / towns / the party
@@ -50,7 +50,7 @@
 ```
 
 ## Tests
-- Vitest (`vitest.config.js`). `npm test` (`vitest run`) runs `src/**/*.test.js` and `server/**/*.test.js`. The default is the node environment, and a test that needs localStorage writes `// @vitest-environment jsdom` at the top (currently `saveData.test.js` and `LoginScene.test.js`).
+- Vitest (`vitest.config.js`). `npm test` (`vitest run`) runs `src/**/*.test.js` and `server/**/*.test.js`. The default is the node environment, and a test that needs localStorage writes `// @vitest-environment jsdom` at the top (currently only `saveData.test.js`).
 - Use `fast-check` for property-based tests.
 - `.jsx` components are transformed with `esbuild.jsx: 'automatic'` in `vitest.config.js`, turned into HTML with `renderToStaticMarkup` from `react-dom/server`, and verified (`LifeformPanel.test.js`).
 - `src/systems/noJapanese.test.js` checks that no Japanese text remains in the text files tracked by git (`.js`, `.jsx`, `.mjs`, `.css`, `.md`, `.json`, `.yaml`, `.html`, `Dockerfile`, `.env.example`), comments included. It excludes `.kiro/specs/english-localization/tasks.meta.json`, `node_modules`, `dist`, and `package-lock.json`.
