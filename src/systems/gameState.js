@@ -1,5 +1,5 @@
 import { applyChoice, determineElement } from './lifeformLogic.js'
-import { initBattle, beginBattle, applyPlayerAction } from './battleEngine.js'
+import { initBattle, beginBattle, startRound, finishRound } from './battleEngine.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 import { createPartnerCard, refreshCard, evolveCard, MAX_STAGE } from './cardGenerator.js'
 
@@ -89,6 +89,18 @@ function startBattle(state) {
     battle: initBattle(card, cpuCard),
     battleDone: true,
     scene: 'BATTLE',
+  }
+}
+
+/** Store the battle after a step, and count the win once when the player has just won */
+function withBattle(state, battle) {
+  if (battle === state.battle) return state
+  const justWon = state.battle.status === 'ongoing' && battle.status === 'playerWin'
+  return {
+    ...state,
+    battle,
+    wins:        state.wins + (justWon ? 1 : 0),
+    chapterWins: state.chapterWins + (justWon ? 1 : 0),
   }
 }
 
@@ -268,23 +280,19 @@ function reduce(state, action) {
     case 'SET_ERROR':
       return { ...state, error: action.payload }
 
-    /** Begin the battle shown on the battle screen (the CPU's opening move runs here when the CPU moves first). Ignored if it already began */
+    /** Begin the battle shown on the battle screen. Nobody acts; the player can then choose the action of the first round. Ignored if it already began */
     case 'START_BATTLE': {
       if (!state.battle || state.battle.started) return state
       return { ...state, battle: beginBattle(state.battle) }
     }
 
-    case 'BATTLE_ACTION': {
-      if (!state.battle) return state
-      const battle = applyPlayerAction(state.battle, action.payload)
-      const justWon = state.battle.status === 'ongoing' && battle.status === 'playerWin'
-      return {
-        ...state,
-        battle,
-        wins:        state.wins + (justWon ? 1 : 0),
-        chapterWins: state.chapterWins + (justWon ? 1 : 0),
-      }
-    }
+    /** The player chose an action: a round starts and the side that moves first acts (the other side acts on FINISH_ROUND) */
+    case 'BATTLE_ACTION':
+      return state.battle ? withBattle(state, startRound(state.battle, action.payload)) : state
+
+    /** The side that has not acted yet acts and the round ends. Ignored when no round is in progress */
+    case 'FINISH_ROUND':
+      return state.battle ? withBattle(state, finishRound(state.battle)) : state
 
     case 'RESET_GAME':
       return { ...initialState }

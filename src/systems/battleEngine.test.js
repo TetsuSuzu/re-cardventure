@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import fc from 'fast-check'
-import { initBattle, beginBattle, applyPlayerAction, cpuTurn } from './battleEngine.js'
+import { initBattle, beginBattle, startRound, finishRound } from './battleEngine.js'
+import * as legacy from './fixtures/legacyBattleEngine.js'
 
-/** A battle card with fixed numbers (spd decides who moves first) */
+/** A battle card with fixed numbers (spd decides who acts first in every round) */
 function makeCard(name, overrides = {}) {
   return {
     id: name,
@@ -20,144 +21,288 @@ function makeCard(name, overrides = {}) {
 const hero = (overrides) => makeCard('Hero', { hp: 100, atk: 30, def: 20, ...overrides })
 const foe  = (overrides) => makeCard('Foe',  { hp: 120, atk: 40, def: 10, ...overrides })
 
-/** The player is slower, so the CPU moves first */
+/** The player is slower, so the CPU acts first in every round */
 const cpuFirst = () => initBattle(hero({ spd: 40 }), foe({ spd: 90 }))
-/** The player is faster, so the player moves first */
+/** The player is faster, so the player acts first in every round */
 const playerFirst = () => initBattle(hero({ spd: 90 }), foe({ spd: 40 }))
 
-/** The battle without the started flag, to compare with the result of the old initBattle (which also ran the CPU's opening move) */
-const withoutStarted = ({ started, ...rest }) => rest
+/** With Math.random at 0.99 the CPU uses a normal attack. Hero takes round(40 * 100 / 120) = 33, Foe takes round(30 * 100 / 110) = 27 */
+const NO_CPU_SKILL = 0.99
 
-/** The old initBattle: the opening move of a CPU that moves first was run inside initBattle itself */
-const legacyInitBattle = (playerCard, cpuCard) => {
-  const battle = initBattle(playerCard, cpuCard)
-  return battle.isPlayerTurn ? battle : cpuTurn(battle)
-}
+const withHp = (battle, { playerHp, cpuHp }) => ({
+  ...battle,
+  playerCard: { ...battle.playerCard, currentHp: playerHp ?? battle.playerCard.currentHp },
+  cpuCard: { ...battle.cpuCard, currentHp: cpuHp ?? battle.cpuCard.currentHp },
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('initBattle: before the battle begins', () => {
+describe('initBattle and beginBattle: nobody acts', () => {
   it.each([
-    ['the CPU moves first', cpuFirst, false, 'Foe moves first!'],
-    ['the player moves first', playerFirst, true, 'You move first!'],
-  ])('when %s, nobody has acted and both sides are at full HP', (_label, make, playerGoesFirst, message) => {
-    const battle = make()
-    expect(battle.started).toBe(false)
-    expect(battle.status).toBe('ongoing')
-    expect(battle.isPlayerTurn).toBe(playerGoesFirst)
-    expect(battle.turn).toBe(1)
-    expect(battle.playerCard.currentHp).toBe(battle.playerCard.hp)
-    expect(battle.cpuCard.currentHp).toBe(battle.cpuCard.hp)
-    expect(battle.skillUsed).toEqual({ player: 0, cpu: 0 })
-    expect(battle.log).toEqual([message])
-  })
-
-  it('does not call Math.random (the CPU makes no decision before the battle begins)', () => {
+    ['the CPU acts first', cpuFirst, false, 'Foe moves first!'],
+    ['the player acts first', playerFirst, true, 'You move first!'],
+  ])('when %s, the battle is ready but nobody has acted', (_label, make, playerGoesFirst, message) => {
     const random = vi.spyOn(Math, 'random')
-    cpuFirst()
+    const ready = make()
+    expect(ready.started).toBe(false)
+    expect(ready.isPlayerTurn).toBe(false)
+    expect(ready.playerFirst).toBe(playerGoesFirst)
+    expect(ready.round).toBeNull()
+    expect(ready.status).toBe('ongoing')
+    expect(ready.playerCard.currentHp).toBe(ready.playerCard.hp)
+    expect(ready.cpuCard.currentHp).toBe(ready.cpuCard.hp)
+    expect(ready.skillUsed).toEqual({ player: 0, cpu: 0 })
+    expect(ready.log).toEqual([message])
+
+    const begun = beginBattle(ready)
+    expect(begun.started).toBe(true)
+    expect(begun.isPlayerTurn).toBe(true) // The player can choose the action of the first round
+    expect(begun.round).toBeNull()
+    expect(begun.turn).toBe(1)
+    expect(begun.playerCard.currentHp).toBe(begun.playerCard.hp)
+    expect(begun.cpuCard.currentHp).toBe(begun.cpuCard.hp)
+    expect(begun.skillUsed).toEqual({ player: 0, cpu: 0 })
+    expect(begun.log).toEqual([message])
     expect(random).not.toHaveBeenCalled()
   })
 
-  it('ignores player actions until the battle begins', () => {
+  it('returns the same battle when beginBattle is called again', () => {
+    const begun = beginBattle(cpuFirst())
+    expect(beginBattle(begun)).toBe(begun)
+  })
+
+  it('ignores rounds before the battle begins', () => {
     for (const make of [cpuFirst, playerFirst]) {
-      const battle = make()
-      expect(applyPlayerAction(battle, 'attack')).toBe(battle)
-      expect(applyPlayerAction(battle, 'skill')).toBe(battle)
+      const ready = make()
+      expect(startRound(ready, 'attack')).toBe(ready)
+      expect(startRound(ready, 'skill')).toBe(ready)
+      expect(finishRound(ready)).toBe(ready)
     }
   })
 })
 
-describe('beginBattle', () => {
-  it('runs the CPU opening move when the CPU moves first (concrete numbers)', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99) // no skill: a normal attack
-    const battle = beginBattle(cpuFirst())
-    // round(40 * 100 / (100 + 20)) = 33
-    expect(battle.started).toBe(true)
-    expect(battle.playerCard.currentHp).toBe(100 - 33)
-    expect(battle.cpuCard.currentHp).toBe(120)
-    expect(battle.isPlayerTurn).toBe(true)
-    expect(battle.turn).toBe(1)
-    expect(battle.status).toBe('ongoing')
-    expect(battle.log).toEqual(['Foe moves first!', 'Foe attacks! Hero takes 33 damage!'])
+describe('one round', () => {
+  it('CPU first: the CPU acts, then the player acts, and then the player chooses again', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = beginBattle(cpuFirst())
+
+    const middle = startRound(begun, 'attack')
+    expect(middle.log).toEqual(['Foe moves first!', 'Foe attacks! Hero takes 33 damage!'])
+    expect(middle.playerCard.currentHp).toBe(100 - 33)
+    expect(middle.cpuCard.currentHp).toBe(120) // The player has not acted yet
+    expect(middle.round).toEqual({ action: 'attack', next: 'player' })
+    expect(middle.isPlayerTurn).toBe(false)
+
+    const end = finishRound(middle)
+    expect(end.log).toEqual(['Foe moves first!', 'Foe attacks! Hero takes 33 damage!', 'Hero attacks! Foe takes 27 damage!'])
+    expect(end.playerCard.currentHp).toBe(100 - 33)
+    expect(end.cpuCard.currentHp).toBe(120 - 27)
+    expect(end.round).toBeNull()
+    expect(end.isPlayerTurn).toBe(true)
+    expect(end.turn).toBe(2)
+    expect(end.status).toBe('ongoing')
   })
 
-  it('only marks the battle as begun when the player moves first', () => {
-    const random = vi.spyOn(Math, 'random')
-    const before = playerFirst()
-    const battle = beginBattle(before)
-    expect(battle).toEqual({ ...before, started: true })
-    expect(battle.playerCard.currentHp).toBe(100)
-    expect(battle.cpuCard.currentHp).toBe(120)
-    expect(battle.log).toEqual(['You move first!'])
-    expect(random).not.toHaveBeenCalled()
+  it('player first: the player acts, then the CPU acts, and then the player chooses again', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = beginBattle(playerFirst())
+
+    const middle = startRound(begun, 'attack')
+    expect(middle.log).toEqual(['You move first!', 'Hero attacks! Foe takes 27 damage!'])
+    expect(middle.cpuCard.currentHp).toBe(120 - 27)
+    expect(middle.playerCard.currentHp).toBe(100) // The CPU has not acted yet
+    expect(middle.round).toEqual({ action: 'attack', next: 'cpu' })
+    expect(middle.isPlayerTurn).toBe(false)
+
+    const end = finishRound(middle)
+    expect(end.log).toEqual(['You move first!', 'Hero attacks! Foe takes 27 damage!', 'Foe attacks! Hero takes 33 damage!'])
+    expect(end.playerCard.currentHp).toBe(100 - 33)
+    expect(end.cpuCard.currentHp).toBe(120 - 27)
+    expect(end.round).toBeNull()
+    expect(end.isPlayerTurn).toBe(true)
+    expect(end.turn).toBe(2)
   })
 
-  it('processes the CPU opening move only once, even if it is called again', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
-    const once = beginBattle(cpuFirst())
-    expect(beginBattle(once)).toBe(once)
-    expect(once.log).toHaveLength(2)
-    expect(once.skillUsed.cpu).toBe(0)
+  it('uses the chosen skill and counts it', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const end = finishRound(startRound(beginBattle(playerFirst()), 'skill'))
+    // power_strike: round(30 * 1.3 * 100 / (100 + 10 / 2)) = 37
+    expect(end.log).toContain('Hero uses Blazing Strike! Foe takes 37 damage!')
+    expect(end.cpuCard.currentHp).toBe(120 - 37)
+    expect(end.skillUsed.player).toBe(1)
   })
 
-  it('can use the CPU skill as the opening move (concrete numbers)', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.1) // below 0.3: use the skill
-    const battle = beginBattle(initBattle(hero({ spd: 40 }), foe({ spd: 90 })))
-    // power_strike: round(40 * 1.3 * 100 / (100 + 20 / 2)) = round(47.27) = 47
-    expect(battle.playerCard.currentHp).toBe(100 - 47)
-    expect(battle.skillUsed).toEqual({ player: 0, cpu: 1 })
-    expect(battle.log.at(-1)).toBe('Foe uses Blazing Strike! Hero takes 47 damage!')
+  it('does not start a round when the skill has no uses left', () => {
+    const begun = beginBattle(playerFirst())
+    const spent = { ...begun, skillUsed: { player: 2, cpu: 0 } }
+    const after = startRound(spent, 'skill')
+    expect(after.log).toEqual(['You move first!', 'No skill uses left!'])
+    expect(after.round).toBeNull()
+    expect(after.isPlayerTurn).toBe(true)
+    expect(after.playerCard.currentHp).toBe(100)
+    expect(after.cpuCard.currentHp).toBe(120)
   })
 
-  it('gives the same state as the old initBattle for any speeds and any CPU decision', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 200 }),
-        fc.integer({ min: 1, max: 200 }),
-        fc.double({ min: 0, max: 0.999, noNaN: true }),
-        (playerSpd, cpuSpd, roll) => {
-          const player = hero({ spd: playerSpd })
-          const cpu = foe({ spd: cpuSpd })
-          vi.spyOn(Math, 'random').mockReturnValue(roll)
-          const expected = legacyInitBattle(player, cpu)
-          const actual = beginBattle(initBattle(player, cpu))
-          vi.restoreAllMocks()
-          expect(actual.started).toBe(true)
-          expect(withoutStarted(actual)).toEqual(withoutStarted(expected))
-        },
-      ),
-      { numRuns: 100 },
-    )
+  it('never processes an action twice when a step arrives again', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    for (const make of [cpuFirst, playerFirst]) {
+      const middle = startRound(beginBattle(make()), 'attack')
+      // A second start while the round is open is ignored
+      expect(startRound(middle, 'attack')).toBe(middle)
+      expect(startRound(middle, 'skill')).toBe(middle)
+      const end = finishRound(middle)
+      // A second finish after the round ended is ignored
+      expect(finishRound(end)).toBe(end)
+      expect(end.log).toHaveLength(3)
+      expect(end.skillUsed).toEqual({ player: 0, cpu: 0 })
+    }
   })
 })
 
-describe('after the battle begins', () => {
-  it.each([
-    ['the CPU moves first', cpuFirst],
-    ['the player moves first', playerFirst],
-  ])('the player can attack when %s', (_label, make) => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
-    const begun = beginBattle(make())
-    expect(begun.isPlayerTurn).toBe(true)
-    const after = applyPlayerAction(begun, 'attack')
-    // round(30 * 100 / (100 + 10)) = 27
-    expect(after.cpuCard.currentHp).toBe(120 - 27)
-    expect(after.log).toContain('Hero attacks! Foe takes 27 damage!')
-    expect(after.skillUsed.player).toBe(0)
+describe('a defeat inside a round', () => {
+  it('player first: if the player defeats the CPU, the battle ends and the CPU does not act', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = withHp(beginBattle(playerFirst()), { cpuHp: 20 })
+    const after = startRound(begun, 'attack')
+    expect(after.status).toBe('playerWin')
+    expect(after.cpuCard.currentHp).toBe(0)
+    expect(after.playerCard.currentHp).toBe(100)
+    expect(after.round).toBeNull()
+    expect(after.log.at(-1)).toBe('Foe is defeated!')
+    expect(after.log.filter((entry) => entry.startsWith('Foe attacks'))).toEqual([])
+    expect(finishRound(after)).toBe(after)
   })
 
-  it.each([
-    ['the CPU moves first', cpuFirst],
-    ['the player moves first', playerFirst],
-  ])('the player can use the skill when %s', (_label, make) => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
-    const begun = beginBattle(make())
-    const after = applyPlayerAction(begun, 'skill')
-    // power_strike: round(30 * 1.3 * 100 / (100 + 10 / 2)) = round(37.14) = 37
-    expect(after.cpuCard.currentHp).toBe(120 - 37)
-    expect(after.log).toContain('Hero uses Blazing Strike! Foe takes 37 damage!')
-    expect(after.skillUsed.player).toBe(1)
+  it('CPU first: if the CPU defeats the player, the battle ends and the player does not act', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = withHp(beginBattle(cpuFirst()), { playerHp: 30 })
+    const after = startRound(begun, 'attack')
+    expect(after.status).toBe('cpuWin')
+    expect(after.playerCard.currentHp).toBe(0)
+    expect(after.cpuCard.currentHp).toBe(120)
+    expect(after.round).toBeNull()
+    expect(after.log.at(-1)).toBe('Hero is defeated...')
+    expect(after.log.filter((entry) => entry.startsWith('Hero attacks'))).toEqual([])
+    expect(finishRound(after)).toBe(after)
+    expect(startRound(after, 'attack')).toBe(after)
+  })
+
+  it('CPU first: the player can defeat the CPU with the second action of the round', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = withHp(beginBattle(cpuFirst()), { cpuHp: 20 })
+    const end = finishRound(startRound(begun, 'attack'))
+    expect(end.status).toBe('playerWin')
+    expect(end.log.slice(-2)).toEqual(['Hero attacks! Foe takes 27 damage!', 'Foe is defeated!'])
+  })
+
+  it('player first: the CPU can defeat the player with the second action of the round', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    const begun = withHp(beginBattle(playerFirst()), { playerHp: 30 })
+    const end = finishRound(startRound(begun, 'attack'))
+    expect(end.status).toBe('cpuWin')
+    expect(end.log.slice(-2)).toEqual(['Foe attacks! Hero takes 33 damage!', 'Hero is defeated...'])
+  })
+})
+
+describe('the same actions as the engine before the round-based change', () => {
+  const effects = ['power_strike', 'speed_boost', 'wisdom_barrier', 'bond_surge', 'heal']
+  const cardArb = (name) => fc.record({
+    hp: fc.integer({ min: 20, max: 200 }),
+    atk: fc.integer({ min: 5, max: 90 }),
+    def: fc.integer({ min: 0, max: 100 }),
+    spd: fc.integer({ min: 1, max: 200 }),
+    effect: fc.constantFrom(...effects),
+  }).map(({ effect, ...stats }) => makeCard(name, { ...stats, skill: { name: 'Skill', description: '', effect } }))
+
+  /** Each skill can be used twice, so a third Skill is replaced by an Attack (the old engine and the new one handle the limit message the same way) */
+  const actionsArb = fc.array(fc.constantFrom('attack', 'skill'), { minLength: 1, maxLength: 10 }).map((actions) => {
+    let skills = 0
+    return actions.map((action) => (action === 'skill' && ++skills > 2 ? 'attack' : action))
+  })
+
+  /** What the comparison looks at: who did what, and the HP, buffs and status that result */
+  const view = (battle) => ({
+    log: battle.log,
+    playerHp: battle.playerCard.currentHp,
+    cpuHp: battle.cpuCard.currentHp,
+    skillUsed: battle.skillUsed,
+    buffs: battle.buffs,
+    status: battle.status,
+  })
+
+  /** Play the actions with the old engine: every player action is followed by the CPU's action in the same call */
+  function playOld(player, cpu, actions, nextRoll) {
+    vi.spyOn(Math, 'random').mockImplementation(nextRoll)
+    let battle = legacy.beginBattle(legacy.initBattle(player, cpu))
+    const views = [view(battle)]
+    for (const action of actions) {
+      if (battle.status !== 'ongoing') break
+      battle = legacy.applyPlayerAction(battle, action)
+      views.push(view(battle))
+    }
+    return views
+  }
+
+  /**
+   * Play the actions with the new engine, one round per action.
+   * The old engine ran the CPU's action right after the player's action, and the new one runs it at the start of the next round,
+   * so when the CPU acts first, the view includes the CPU action that the next round starts with.
+   */
+  function playNew(player, cpu, actions, nextRoll, counter) {
+    vi.spyOn(Math, 'random').mockImplementation(nextRoll)
+    let battle = beginBattle(initBattle(player, cpu))
+    const upTo = (b) => {
+      if (b.playerFirst || b.status !== 'ongoing' || b.round) return b
+      const before = counter.index
+      const peek = startRound(b, 'attack') // Only the CPU acts in this step
+      counter.index = before // The roll is used again by the real next round
+      return peek
+    }
+    const views = [view(upTo(battle))]
+    for (const action of actions) {
+      if (upTo(battle).status !== 'ongoing') break
+      battle = startRound(battle, action)
+      battle = finishRound(battle)
+      views.push(view(upTo(battle)))
+    }
+    return views
+  }
+
+  it('plays the same actions in the same order with the same damage, for any speeds, skills, rolls and actions', () => {
+    fc.assert(
+      fc.property(
+        cardArb('Hero'),
+        cardArb('Foe'),
+        actionsArb,
+        fc.array(fc.double({ min: 0, max: 0.9999, noNaN: true }), { minLength: 20, maxLength: 40 }),
+        (player, cpu, actions, rolls) => {
+          const counter = { index: 0 }
+          const nextRoll = () => rolls[counter.index++ % rolls.length]
+          const oldViews = playOld(player, cpu, actions, nextRoll)
+          vi.restoreAllMocks()
+          counter.index = 0
+          const newViews = playNew(player, cpu, actions, nextRoll, counter)
+          vi.restoreAllMocks()
+          expect(newViews).toEqual(oldViews)
+        },
+      ),
+      { numRuns: 200 },
+    )
+  })
+
+  it('plays a concrete CPU-first game in the old order: CPU, player, CPU, player', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(NO_CPU_SKILL)
+    let battle = beginBattle(cpuFirst())
+    for (let i = 0; i < 2; i++) battle = finishRound(startRound(battle, 'attack'))
+    expect(battle.log).toEqual([
+      'Foe moves first!',
+      'Foe attacks! Hero takes 33 damage!',
+      'Hero attacks! Foe takes 27 damage!',
+      'Foe attacks! Hero takes 33 damage!',
+      'Hero attacks! Foe takes 27 damage!',
+    ])
+    expect(battle.turn).toBe(3)
   })
 })

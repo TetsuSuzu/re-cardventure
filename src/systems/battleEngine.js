@@ -1,16 +1,25 @@
 // Battle engine: damage calculation and battle state management
+//
+// The battle is played in rounds. In one round the player chooses Attack or Skill, and then both sides act once.
+// The order inside a round is decided once, when the battle is created: the player acts first if playerCard.spd >= cpuCard.spd.
+// A round is split in two steps so that the screen can pause between the two actions:
+//   startRound  - the side that moves first acts
+//   finishRound - the side that moves second acts, and the round ends
+// If a side is defeated in the first step, the battle ends there and the other side does not act.
 
 /**
  * Initialize the battle state. Nobody acts yet: both sides are at full HP and only the first-move message is in the log.
- * The battle begins when beginBattle is called (the CPU's opening move happens there when the CPU moves first).
+ * The battle begins when beginBattle is called, and the first round starts when the player chooses an action.
  */
 export function initBattle(playerCard, cpuCard) {
   const playerFirst = playerCard.spd >= cpuCard.spd
-  const battle = {
+  return {
     playerCard:   { ...playerCard, currentHp: playerCard.hp },
     cpuCard:      { ...cpuCard,    currentHp: cpuCard.hp    },
-    isPlayerTurn: playerFirst,
-    turn: 1,
+    playerFirst,          // Who acts first in every round
+    isPlayerTurn: false,  // true while the player is choosing an action (after beginBattle, between rounds)
+    round: null,          // While a round is in progress: { action, next }. next is the side that has not acted yet ('player' | 'cpu')
+    turn: 1,              // The number of the current round
     log: [playerFirst ? 'You move first!' : `${cpuCard.name} moves first!`],
     skillUsed: { player: 0, cpu: 0 },
     buffs: {
@@ -20,17 +29,15 @@ export function initBattle(playerCard, cpuCard) {
     status: 'ongoing', // 'ongoing' | 'playerWin' | 'cpuWin'
     started: false,    // becomes true in beginBattle
   }
-  return battle
 }
 
 /**
- * Begin the battle: if the CPU moves first, run its opening move once. If the player moves first, nothing else happens.
- * Calling it again on a battle that has already begun returns the same battle, so the opening move is never processed twice.
+ * Begin the battle. Nobody acts: the player can now choose the action of the first round.
+ * Calling it again on a battle that has already begun returns the same battle.
  */
 export function beginBattle(battle) {
   if (!battle || battle.started) return battle
-  const begun = { ...battle, started: true }
-  return begun.isPlayerTurn ? begun : cpuTurn(begun)
+  return { ...battle, started: true, isPlayerTurn: true }
 }
 
 /** Mitigation rate by defense: the larger def is, the more it saturates (def=100 halves the damage) */
@@ -80,11 +87,8 @@ function applySkillBuff(buffs, skillEffect) {
   }
 }
 
-/** Apply the player action and update the battle state */
-export function applyPlayerAction(battle, action) {
-  // Ignore actions until the battle has begun
-  if (!battle || battle.status !== 'ongoing' || !battle.started) return battle
-
+/** The player acts once (Attack or Skill). Sets the status to 'playerWin' if the CPU is defeated */
+function playerAct(battle, action) {
   const { playerCard, cpuCard, buffs, log, skillUsed } = battle
   const isSkill = action === 'skill'
   let newLog = [...log]
@@ -92,11 +96,6 @@ export function applyPlayerAction(battle, action) {
   let newCpuCard    = { ...cpuCard }
   let newBuffs      = { ...buffs, player: { ...buffs.player }, cpu: { ...buffs.cpu } }
   let newSkillUsed  = { ...skillUsed }
-
-  // Check the skill use limit
-  if (isSkill && skillUsed.player >= 2) {
-    return { ...battle, log: [...log, 'No skill uses left!'] }
-  }
 
   if (isSkill) {
     newSkillUsed.player += 1
@@ -123,35 +122,17 @@ export function applyPlayerAction(battle, action) {
   newBuffs.cpu    = tickBuffs(newBuffs.cpu)
 
   // Win/loss check
+  let status = battle.status
   if (newCpuCard.currentHp <= 0) {
     newCpuCard.currentHp = 0
     newLog.push(`${cpuCard.name} is defeated!`)
-    return {
-      ...battle,
-      playerCard: newPlayerCard,
-      cpuCard: newCpuCard,
-      buffs: newBuffs,
-      skillUsed: newSkillUsed,
-      log: newLog,
-      status: 'playerWin',
-    }
+    status = 'playerWin'
   }
-
-  // Go to the CPU turn
-  return cpuTurn({
-    ...battle,
-    playerCard: newPlayerCard,
-    cpuCard: newCpuCard,
-    buffs: newBuffs,
-    skillUsed: newSkillUsed,
-    log: newLog,
-    isPlayerTurn: false,
-    turn: battle.turn + 1,
-  })
+  return { ...battle, playerCard: newPlayerCard, cpuCard: newCpuCard, buffs: newBuffs, skillUsed: newSkillUsed, log: newLog, status }
 }
 
-/** Decide and apply the CPU action */
-export function cpuTurn(battle) {
+/** The CPU decides and applies one action. Sets the status to 'cpuWin' if the player is defeated */
+function cpuAct(battle) {
   const { playerCard, cpuCard, buffs, log, skillUsed } = battle
   let newLog = [...log]
   let newPlayerCard = { ...playerCard }
@@ -187,27 +168,42 @@ export function cpuTurn(battle) {
   newBuffs.player = tickBuffs(newBuffs.player)
   newBuffs.cpu    = tickBuffs(newBuffs.cpu)
 
+  let status = battle.status
   if (newPlayerCard.currentHp <= 0) {
     newPlayerCard.currentHp = 0
     newLog.push(`${playerCard.name} is defeated...`)
-    return {
-      ...battle,
-      playerCard: newPlayerCard,
-      cpuCard: newCpuCard,
-      buffs: newBuffs,
-      skillUsed: newSkillUsed,
-      log: newLog,
-      status: 'cpuWin',
-    }
+    status = 'cpuWin'
+  }
+  return { ...battle, playerCard: newPlayerCard, cpuCard: newCpuCard, buffs: newBuffs, skillUsed: newSkillUsed, log: newLog, status }
+}
+
+/**
+ * Start a round: the player has chosen an action ('attack' | 'skill'), and the side that moves first acts.
+ * If nobody is defeated, the round stays open (round.next is the side that has not acted yet) until finishRound is called.
+ * It is ignored before the battle begins, after it has ended, and while a round is already in progress.
+ */
+export function startRound(battle, action) {
+  if (!battle || battle.status !== 'ongoing' || !battle.started || battle.round) return battle
+
+  // Check the skill use limit (the round does not start)
+  if (action === 'skill' && battle.skillUsed.player >= 2) {
+    return { ...battle, log: [...battle.log, 'No skill uses left!'] }
   }
 
-  return {
-    ...battle,
-    playerCard: newPlayerCard,
-    cpuCard: newCpuCard,
-    buffs: newBuffs,
-    skillUsed: newSkillUsed,
-    log: newLog,
-    isPlayerTurn: true,
-  }
+  const open = { ...battle, isPlayerTurn: false }
+  const acted = battle.playerFirst ? playerAct(open, action) : cpuAct(open)
+  if (acted.status !== 'ongoing') return { ...acted, round: null }
+  return { ...acted, round: { action, next: battle.playerFirst ? 'cpu' : 'player' } }
+}
+
+/**
+ * Finish the round: the side that has not acted yet acts, and the round ends. The player chooses again afterwards.
+ * It does nothing when no round is in progress, so the second action can never be processed twice.
+ */
+export function finishRound(battle) {
+  if (!battle || !battle.round || battle.status !== 'ongoing') return battle
+
+  const { action, next } = battle.round
+  const acted = next === 'cpu' ? cpuAct(battle) : playerAct(battle, action)
+  return { ...acted, round: null, turn: battle.turn + 1, isPlayerTurn: acted.status === 'ongoing' }
 }

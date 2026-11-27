@@ -142,7 +142,7 @@ describe('start of the battle on the road', () => {
     vi.restoreAllMocks()
   })
 
-  /** The party select state against a chosen opponent (the opponent drawn at random is replaced to fix who moves first) */
+  /** The party select state against a chosen opponent (the opponent drawn at random is replaced to fix who acts first) */
   const prepare = (opponentName) => {
     const picking = choose(makeStateBeforeBattle(2))
     return { ...picking, pendingCpuCard: MOCK_CPU_CARDS.find((card) => card.name === opponentName) }
@@ -151,10 +151,12 @@ describe('start of the battle on the road', () => {
   /** Enter the battle screen against a chosen opponent */
   const enterBattle = (opponentName) => select(prepare(opponentName), 0)
 
+  const act = (state, type, payload) => gameReducer(state, { type, payload })
+
   // Ironwall Golem is slower than any partner (spd 20), and Windblade Sylph is faster (spd 95)
   const cases = [
-    ['the player moves first', 'Ironwall Golem', true],
-    ['the CPU moves first', 'Windblade Sylph', false],
+    ['the player acts first', 'Ironwall Golem', true],
+    ['the CPU acts first', 'Windblade Sylph', false],
   ]
 
   it.each(cases)('enters the battle screen without anyone acting when %s', (_label, opponentName, playerGoesFirst) => {
@@ -164,7 +166,7 @@ describe('start of the battle on the road', () => {
     const { battle } = battling
     expect(battling.scene).toBe('BATTLE')
     expect(battle.started).toBe(false)
-    expect(battle.isPlayerTurn).toBe(playerGoesFirst)
+    expect(battle.playerFirst).toBe(playerGoesFirst)
     expect(battle.playerCard.currentHp).toBe(battle.playerCard.hp)
     expect(battle.cpuCard.currentHp).toBe(battle.cpuCard.hp)
     expect(battle.log).toHaveLength(1)
@@ -172,50 +174,90 @@ describe('start of the battle on the road', () => {
     expect(random).not.toHaveBeenCalled()
   })
 
-  it.each(cases)('START_BATTLE gives the result of the old initBattle when %s', (_label, opponentName, playerGoesFirst) => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+  it.each(cases)('START_BATTLE lets the player choose without anyone acting when %s', (_label, opponentName) => {
     const battling = enterBattle(opponentName)
-    const begun = gameReducer(battling, { type: 'START_BATTLE' })
+    const random = vi.spyOn(Math, 'random')
+    const begun = act(battling, 'START_BATTLE')
     const { battle } = begun
     expect(battle.started).toBe(true)
     expect(battle.isPlayerTurn).toBe(true)
-    expect(battle.turn).toBe(1)
-    expect(battle.status).toBe('ongoing')
+    expect(battle.playerCard.currentHp).toBe(battle.playerCard.hp)
+    expect(battle.cpuCard.currentHp).toBe(battle.cpuCard.hp)
+    expect(battle.log).toHaveLength(1)
+    expect(random).not.toHaveBeenCalled()
+    // A second START_BATTLE changes nothing
+    expect(act(begun, 'START_BATTLE')).toBe(begun)
+  })
+
+  it.each(cases)('plays one round with exactly one action from each side when %s', (_label, opponentName, playerGoesFirst) => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const begun = act(enterBattle(opponentName), 'START_BATTLE')
+
+    const middle = act(begun, 'BATTLE_ACTION', 'attack')
+    expect(middle.battle.log).toHaveLength(2) // Only the side that acts first has acted
+    expect(middle.battle.isPlayerTurn).toBe(false)
+    expect(middle.battle.round.next).toBe(playerGoesFirst ? 'cpu' : 'player')
     if (playerGoesFirst) {
-      expect(battle.playerCard.currentHp).toBe(battle.playerCard.hp)
-      expect(battle.log).toHaveLength(1)
+      expect(middle.battle.cpuCard.currentHp).toBeLessThan(middle.battle.cpuCard.hp)
+      expect(middle.battle.playerCard.currentHp).toBe(middle.battle.playerCard.hp)
     } else {
-      // The CPU made exactly one opening move
-      expect(battle.playerCard.currentHp).toBeLessThan(battle.playerCard.hp)
-      expect(battle.cpuCard.currentHp).toBe(battle.cpuCard.hp)
-      expect(battle.log).toHaveLength(2)
+      expect(middle.battle.playerCard.currentHp).toBeLessThan(middle.battle.playerCard.hp)
+      expect(middle.battle.cpuCard.currentHp).toBe(middle.battle.cpuCard.hp)
     }
+    // Choosing again while the round is open does nothing
+    expect(act(middle, 'BATTLE_ACTION', 'skill').battle).toBe(middle.battle)
+
+    const end = act(middle, 'FINISH_ROUND')
+    expect(end.battle.log).toHaveLength(3)
+    expect(end.battle.playerCard.currentHp).toBeLessThan(end.battle.playerCard.hp)
+    expect(end.battle.cpuCard.currentHp).toBeLessThan(end.battle.cpuCard.hp)
+    expect(end.battle.isPlayerTurn).toBe(true)
+    // A second FINISH_ROUND changes nothing, so the action is not processed twice
+    expect(act(end, 'FINISH_ROUND')).toBe(end)
   })
 
-  it('does not process the CPU opening move twice when START_BATTLE arrives again', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
-    const once = gameReducer(enterBattle('Windblade Sylph'), { type: 'START_BATTLE' })
-    const twice = gameReducer(once, { type: 'START_BATTLE' })
-    expect(twice).toBe(once)
-    expect(twice.battle.log).toHaveLength(2)
-  })
-
-  it('ignores BATTLE_ACTION before the battle begins, and allows attack and skill after it begins', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+  it('ignores BATTLE_ACTION and FINISH_ROUND before the battle begins', () => {
     for (const [, opponentName] of cases) {
       const battling = enterBattle(opponentName)
-      expect(gameReducer(battling, { type: 'BATTLE_ACTION', payload: 'attack' }).battle).toBe(battling.battle)
-
-      const begun = gameReducer(battling, { type: 'START_BATTLE' })
-      const attacked = gameReducer(begun, { type: 'BATTLE_ACTION', payload: 'attack' })
-      expect(attacked.battle.cpuCard.currentHp).toBeLessThan(attacked.battle.cpuCard.hp)
-      const skilled = gameReducer(begun, { type: 'BATTLE_ACTION', payload: 'skill' })
-      expect(skilled.battle.skillUsed.player).toBe(1)
-      expect(skilled.battle.cpuCard.currentHp).toBeLessThan(skilled.battle.cpuCard.hp)
+      expect(act(battling, 'BATTLE_ACTION', 'attack')).toBe(battling)
+      expect(act(battling, 'FINISH_ROUND')).toBe(battling)
     }
   })
 
-  it('ignores START_BATTLE when there is no battle', () => {
-    expect(gameReducer(initialState, { type: 'START_BATTLE' })).toEqual(initialState)
+  it('counts a win once, whether the player defeats the CPU in the first or the second action of the round', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    for (const [, opponentName, playerGoesFirst] of cases) {
+      const begun = act(enterBattle(opponentName), 'START_BATTLE')
+      const weak = { ...begun, battle: { ...begun.battle, cpuCard: { ...begun.battle.cpuCard, currentHp: 1 } } }
+
+      let after = act(weak, 'BATTLE_ACTION', 'attack')
+      if (!playerGoesFirst) {
+        expect(after.battle.status).toBe('ongoing') // The CPU acted first; the player has not acted yet
+        expect(after.wins).toBe(weak.wins)
+        after = act(after, 'FINISH_ROUND')
+      }
+      expect(after.battle.status).toBe('playerWin')
+      expect(after.wins).toBe(weak.wins + 1)
+      expect(after.chapterWins).toBe(weak.chapterWins + 1)
+
+      // Nothing more happens after the battle ended
+      expect(act(after, 'FINISH_ROUND')).toBe(after)
+      expect(act(after, 'BATTLE_ACTION', 'attack')).toBe(after)
+    }
+  })
+
+  it('does not count a win when the CPU defeats the player', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const begun = act(enterBattle('Windblade Sylph'), 'START_BATTLE')
+    const weak = { ...begun, battle: { ...begun.battle, playerCard: { ...begun.battle.playerCard, currentHp: 1 } } }
+    const after = act(weak, 'BATTLE_ACTION', 'attack')
+    expect(after.battle.status).toBe('cpuWin')
+    expect(after.wins).toBe(weak.wins)
+  })
+
+  it('ignores START_BATTLE, BATTLE_ACTION and FINISH_ROUND when there is no battle', () => {
+    for (const type of ['START_BATTLE', 'BATTLE_ACTION', 'FINISH_ROUND']) {
+      expect(gameReducer(initialState, { type, payload: 'attack' })).toEqual(initialState)
+    }
   })
 })
