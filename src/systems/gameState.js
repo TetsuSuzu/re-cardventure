@@ -1,5 +1,5 @@
 import { applyChoice, determineElement } from './lifeformLogic.js'
-import { initBattle, applyPlayerAction } from './battleEngine.js'
+import { initBattle, beginBattle, applyPlayerAction } from './battleEngine.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 import { createPartnerCard, refreshCard, evolveCard, MAX_STAGE } from './cardGenerator.js'
 
@@ -267,6 +267,12 @@ function reduce(state, action) {
 
     case 'SET_ERROR':
       return { ...state, error: action.payload }
+
+    /** Begin the battle shown on the battle screen (the CPU's opening move runs here when the CPU moves first). Ignored if it already began */
+    case 'START_BATTLE': {
+      if (!state.battle || state.battle.started) return state
+      return { ...state, battle: beginBattle(state.battle) }
+    }
 
     case 'BATTLE_ACTION': {
       if (!state.battle) return state

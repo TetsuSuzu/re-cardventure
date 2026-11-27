@@ -1,6 +1,9 @@
 // Battle engine: damage calculation and battle state management
 
-/** Initialize the battle state */
+/**
+ * Initialize the battle state. Nobody acts yet: both sides are at full HP and only the first-move message is in the log.
+ * The battle begins when beginBattle is called (the CPU's opening move happens there when the CPU moves first).
+ */
 export function initBattle(playerCard, cpuCard) {
   const playerFirst = playerCard.spd >= cpuCard.spd
   const battle = {
@@ -15,8 +18,19 @@ export function initBattle(playerCard, cpuCard) {
       cpu:    { atkMul: 1, defMul: 1, spdMul: 1, barrierTurns: 0, surgeTurns: 0, boostTurns: 0 },
     },
     status: 'ongoing', // 'ongoing' | 'playerWin' | 'cpuWin'
+    started: false,    // becomes true in beginBattle
   }
-  return playerFirst ? battle : cpuTurn(battle)
+  return battle
+}
+
+/**
+ * Begin the battle: if the CPU moves first, run its opening move once. If the player moves first, nothing else happens.
+ * Calling it again on a battle that has already begun returns the same battle, so the opening move is never processed twice.
+ */
+export function beginBattle(battle) {
+  if (!battle || battle.started) return battle
+  const begun = { ...battle, started: true }
+  return begun.isPlayerTurn ? begun : cpuTurn(begun)
 }
 
 /** Mitigation rate by defense: the larger def is, the more it saturates (def=100 halves the damage) */
@@ -68,7 +82,8 @@ function applySkillBuff(buffs, skillEffect) {
 
 /** Apply the player action and update the battle state */
 export function applyPlayerAction(battle, action) {
-  if (!battle || battle.status !== 'ongoing') return battle
+  // Ignore actions until the battle has begun
+  if (!battle || battle.status !== 'ongoing' || !battle.started) return battle
 
   const { playerCard, cpuCard, buffs, log, skillUsed } = battle
   const isSkill = action === 'skill'

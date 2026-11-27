@@ -27,6 +27,31 @@
   letter-spacing: 0.06em;
 }
 
+/* Encounter message: same look as the kicker and title of EvolutionScene */
+.battle-scene__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 16px 0;
+  text-align: center;
+}
+
+.battle-scene__kicker {
+  font-size: 1rem;
+  letter-spacing: 0.3em;
+  color: var(--color-glow);
+}
+
+.battle-scene__title {
+  font-family: var(--font-base);
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: var(--color-text);
+  letter-spacing: 0.1em;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
 .battle-scene__body {
   flex: 1;
   display: grid;
@@ -168,4 +193,15 @@
 /* Tighten the margins so that two small cards (170px x 2) fit even at 360px width */
 @media (max-width: 380px) {
   .battle-scene__body { padding: 8px 4px; column-gap: 4px; }
+}
+
+/* Narrow screens: keep the encounter message compact so that the action buttons stay near the top of the screen */
+@media (max-width: 480px) {
+  .battle-scene__header { padding: 8px 12px; }
+  .battle-scene__intro { gap: 2px; padding: 8px 8px 0; }
+  .battle-scene__kicker { font-size: 0.75rem; letter-spacing: 0.2em; line-height: 1.3; }
+  .battle-scene__title { font-size: 1.2rem; letter-spacing: 0.04em; line-height: 1.3; }
+  /* Make room for the encounter message by shortening the log (it still scrolls) */
+  .battle-scene__log { min-height: 56px; max-height: 84px; padding: 8px 12px; }
+  .battle-scene__actions { padding: 8px 0 12px; }
 }
