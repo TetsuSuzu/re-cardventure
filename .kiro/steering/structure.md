@@ -8,6 +8,7 @@
 ├─ dist/                 Build output (do not edit)
 ├─ docs/                 basic-design.md, detailed-design.md (contain old descriptions. The code is the source of truth)
 ├─ infra/schedule.yaml   ECS operating schedule (CloudFormation)
+├─ scripts/              simulate-win-rate.mjs: the win rate simulation (plays whole adventures with gameReducer; see tech.md)
 ├─ .kiro/
 │   ├─ steering/         product.md, tech.md, structure.md (this document)
 │   ├─ hooks/            Kiro hooks (run-tests-and-build.json, guard-gitignore.json, check-gitignore.mjs)
@@ -28,20 +29,21 @@
 └─ src/
     ├─ main.jsx, App.jsx, index.css
     ├─ scenes/           One per screen. XxxScene.jsx and XxxScene.css come as a pair
-    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them
+    ├─ components/       CardViewer, LifeformPanel, StoryText, ChoiceButtons (each .jsx + .css). LifeformPanel.test.js sits next to them. ElementRelation (the Strong / Weak / Clash badge of the party select screen) is one of them
     └─ systems/          Logic that does not depend on the UI
         ├─ gameState.js      Reducer, initialState, and the rules for chapters / towns / the party
         ├─ battleEngine.js   Battle calculation and the rules of a round (initBattle / beginBattle / startRound / finishRound)
         ├─ cardGenerator.js  Card generation, stats, and evolution
         ├─ lifeformLogic.js  Growth from choices and element determination
         ├─ cardService.js    Fetching the assets attached to a card (name, image)
+        ├─ elements.js       Element chart (water > fire > wind > earth > water, light and dark strong against each other), getRelation, getEffectiveness, isClash
         ├─ illustrationService.js  Requests for adventure scene illustrations (once per scene; a response that arrives after the scene has changed is discarded)
         ├─ apiClient.js      API calls (`apiUrl`)
         ├─ displayNames.js   Display name tables, element icons/colors, getDisplayName(category, id)
         ├─ saveData.js       localStorage save (saveGame/loadGame/clearSave)
         ├─ mockData.js       Mock data (lifeforms, scenes, CPU cards. English)
         ├─ fixtures/         legacyBattleEngine.js: a frozen copy of the engine before the round-based change. A reference for battleEngine.test.js only; the app does not import it
-        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / saveData / noJapanese / illustrationService)
+        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / elements / mockData / simulateWinRate / saveData / noJapanese / illustrationService)
 ```
 
 ## Tests

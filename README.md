@@ -77,6 +77,18 @@ npm test          # Vitest (runs the tests under src/ and server/ together)
 npm run build     # Output to dist/
 ```
 
+### Win rate simulation
+
+```bash
+node scripts/simulate-win-rate.mjs
+```
+
+It plays whole adventures with the game's own reducer and battle engine (no server and no AWS account needed) and prints the win rate of every chapter for two kinds of player: one who chooses the partner by the element relation to the opponent, and one who chooses at random. It also prints the win rate by skill, by opponent, by rarity, and by element relation.
+
+- `RUNS`: the number of adventures for each kind of player (default 20000).
+- `SEED`: the seed of the random numbers (default 1). The same `RUNS` and `SEED` always give the same output.
+- In PowerShell, set them first: `$env:RUNS = 50000; $env:SEED = 7; node scripts/simulate-win-rate.mjs`.
+
 ---
 
 ## Environment variables
