@@ -40,7 +40,7 @@
         ├─ displayNames.js   Display name tables, element icons/colors, getDisplayName(category, id)
         ├─ saveData.js       localStorage save (saveGame/loadGame/clearSave)
         ├─ mockData.js       Mock data (lifeforms, scenes, CPU cards. English)
-        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / saveData / noJapanese / illustrationService)
+        └─ *.test.js         Tests placed next to the implementation (lifeformLogic / displayNames / gameState / battleEngine / saveData / noJapanese / illustrationService)
 ```
 
 ## Tests

@@ -70,6 +70,7 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 ## Battle (`battleEngine.js`)
 
 - Turn-based 1 vs 1. The side with the higher `spd` goes first (the player on a tie). The actions are "Attack" or "Skill". Each side can use a skill up to 2 times per battle.
+- The battle does not start by itself. The battle screen shows an encounter message ("Chapter N · Encounter" and "⚔️ <opponent name> Appears!"), both sides at full HP, and who moves first. `initBattle` creates this state (`started: false`) and ignores actions. The player presses "Start Battle", which dispatches `START_BATTLE` and runs `beginBattle`. When the player moves first, nothing else happens. When the CPU moves first, the screen shows "Opponent's Turn" for 1.2 seconds and then the CPU makes its opening move once. `START_BATTLE` is ignored once the battle has started.
 - Mitigation rate `100 / (100 + def)`. A normal attack deals `atk × mitigation rate` (halved under a barrier, minimum 1). `power_strike` deals `atk × 1.3` and pierces half of def.
 - Skills other than `power_strike` (`speed_boost` / `wisdom_barrier` / `bond_surge`) deal damage with the same formula as a normal attack (a barrier does not apply) and apply a buff at the same time.
 - Skill buffs (see "Buff intent and current behavior" below for the intent and the current behavior).
