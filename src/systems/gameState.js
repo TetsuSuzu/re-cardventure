@@ -3,48 +3,48 @@ import { initBattle, applyPlayerAction } from './battleEngine.js'
 import { MOCK_CPU_CARDS } from './mockData.js'
 import { createPartnerCard, refreshCard, evolveCard, MAX_STAGE } from './cardGenerator.js'
 
-/** 1章あたりのシーン数 */
+/** Number of scenes per chapter */
 export const TOTAL_SCENES = 4
-/** このシーン数をこなした時点で、道中のバトルが始まる */
+/** The battle on the road starts when this many scenes are done */
 export const BATTLE_AT_SCENE = 2
-/** 手持ちカードの上限 */
+/** Upper limit of cards in the party */
 export const MAX_PARTY = 3
 
 /**
- * 画面の流れ:
- *   TITLE → ENCOUNTER(最初の相棒と出会う) → ADVENTURE ⇄ PARTY_SELECT/BATTLE/RESULT(道中) → EVOLUTION(街に到着・進化)
- *   → TOWN(街。仲間を増やす・手放す) → ADVENTURE (次の章) …
+ * Flow of screens:
+ *   TITLE → ENCOUNTER (meet the first partner) → ADVENTURE ⇄ PARTY_SELECT/BATTLE/RESULT (on the road) → EVOLUTION (arrive in town, evolve)
+ *   → TOWN (town. Add or release partners) → ADVENTURE (next chapter) …
  *
- * 手持ち (party) は { lifeform, card } の配列。
- * state.card / state.lifeform は「バトルに出す相棒 (activeIndex)」のミラーで、
- * gameReducer の最後に syncActive で party 側へ書き戻す。
+ * The party (party) is an array of { lifeform, card }.
+ * state.card / state.lifeform are a mirror of "the partner sent into battle (activeIndex)",
+ * and are written back to the party side by syncActive at the end of gameReducer.
  */
 export const initialState = {
   scene: 'TITLE',
-  party: [],               // 手持ちの相棒 [{ lifeform, card }] (最大 MAX_PARTY)
-  activeIndex: 0,          // バトルに出す相棒の party 上の位置
-  lifeform: null,          // = party[activeIndex].lifeform (ミラー)
-  card: null,              // = party[activeIndex].card (ミラー・進化するのはこの1枚)
-  candidate: null,         // 出会い中の仲間候補 { lifeform, card }
-  recruiting: false,       // 街での出会いか (false なら最初の出会い)
-  recruitAvailable: false, // 今の街で出会えるか (街に着くたびに1回)
-  adventureLog: null,      // 現在の章の冒険ログ
+  party: [],               // the partners in the party [{ lifeform, card }] (at most MAX_PARTY)
+  activeIndex: 0,          // position in party of the partner sent into battle
+  lifeform: null,          // = party[activeIndex].lifeform (mirror)
+  card: null,              // = party[activeIndex].card (mirror; this is the one card that evolves)
+  candidate: null,         // companion candidate during an encounter { lifeform, card }
+  recruiting: false,       // whether it is an encounter in town (if false, the first encounter)
+  recruitAvailable: false, // whether you can meet someone in the current town (once each time you arrive in town)
+  adventureLog: null,      // adventure log of the current chapter
   currentSceneIndex: 0,
   currentSceneData: null,
   isLoading: false,
   error: null,
   battle: null,
-  pendingCpuCard: null,    // パーティ選択画面で先に見せる道中バトルの相手 (バトル開始時に使ってクリア)
-  battleDone: false,       // 今の章の道中バトルを済ませたか
-  chaptersCleared: 0,      // クリア済みの章の数 (難易度・表示に使う)
-  destination: null,       // 今の冒険先
-  wins: 0,                 // 通算勝利数
-  chapterWins: 0,          // 今の章での勝利数
+  pendingCpuCard: null,    // opponent of the battle on the road shown first on the party select screen (used and cleared when the battle starts)
+  battleDone: false,       // whether the battle on the road of the current chapter is done
+  chaptersCleared: 0,      // number of chapters cleared (used for difficulty and display)
+  destination: null,       // current destination
+  wins: 0,                 // total wins
+  chapterWins: 0,          // wins in the current chapter
   score: 0,
-  evolution: null,         // 街に到着した時の進化・章クリア情報
+  evolution: null,         // evolution and chapter-clear info at the time of arriving in town
 }
 
-/** 章が進むほど CPU が強くなる (第1章の道中バトルの勝率が約65%になる強さ) */
+/** The further the chapters progress, the stronger the CPU gets (a strength at which the win rate of the battle on the road in chapter 1 is about 65%) */
 export function pickCpuCard(chaptersCleared) {
   const base = MOCK_CPU_CARDS[Math.floor(Math.random() * MOCK_CPU_CARDS.length)]
   const scale = Math.min(1.6, 0.88 + 0.12 * chaptersCleared)
@@ -58,14 +58,14 @@ export function pickCpuCard(chaptersCleared) {
 
 const newAdventureLog = () => ({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), scenes: [] })
 
-/** activeIndex の相棒を、state.card / state.lifeform に写す */
+/** Copy the partner at activeIndex into state.card / state.lifeform */
 function mirrorActive(state, index) {
   const member = state.party[index]
   if (!member) return state
   return { ...state, activeIndex: index, card: member.card, lifeform: member.lifeform }
 }
 
-/** state.card / state.lifeform の変化を party 側へ書き戻す */
+/** Write the changes of state.card / state.lifeform back to the party side */
 function syncActive(state) {
   const { party, activeIndex, card, lifeform } = state
   if (!party?.length || !card || !lifeform) return state
@@ -77,10 +77,10 @@ function syncActive(state) {
   }
 }
 
-/** 道中のバトルを始める (出すパートナーは state.card) */
+/** Start the battle on the road (the partner sent out is state.card) */
 function startBattle(state) {
   const card = refreshCard(state.card, state.lifeform)
-  // 先に抽選済みの相手があればそれを使い、無ければここで抽選する
+  // If there is an opponent drawn in advance, use it; otherwise draw it here
   const cpuCard = state.pendingCpuCard ?? pickCpuCard(state.chaptersCleared)
   return {
     ...state,
@@ -92,7 +92,7 @@ function startBattle(state) {
   }
 }
 
-/** 章の最後: 街に到着して、バトルに出した相棒が進化する */
+/** End of a chapter: arrive in town, and the partner sent into battle evolves */
 function arriveAtTown(state) {
   const before = refreshCard(state.card, state.lifeform)
   const evolved = before.stage < MAX_STAGE
@@ -122,19 +122,19 @@ function reduce(state, action) {
     case 'SET_SCENE':
       return { ...state, scene: action.payload }
 
-    /** 新しい冒険を始める (手持ちをリセットして、最初の相棒との出会いへ) */
+    /** Start a new adventure (reset the party and go to the encounter with the first partner) */
     case 'START_NEW_GAME':
       return { ...initialState, scene: 'ENCOUNTER' }
 
-    /** 出会い候補を生成する (最初の出会い・街での出会いの両方) */
+    /** Generate encounter candidates (both the first encounter and the encounter in town) */
     case 'SET_CANDIDATE': {
       const lifeform = { ...action.payload, element: determineElement(action.payload) }
       return { ...state, candidate: { lifeform, card: createPartnerCard(lifeform) } }
     }
 
     /**
-     * 出会い候補を仲間にする。
-     * 手持ちが上限のときは payload.replaceIndex の相棒を手放す (手放すのは必ず選択させる)。
+     * Make the encounter candidate a companion.
+     * If the party is at the limit, release the partner at payload.replaceIndex (the player must always choose whom to release).
      */
     case 'ADD_MEMBER': {
       const { candidate } = state
@@ -153,15 +153,15 @@ function reduce(state, action) {
       return mirrorActive({ ...state, party, candidate: null, recruiting: false }, activeIndex)
     }
 
-    /** 街での出会いを始める (街に着いた章で1回だけ) */
+    /** Start an encounter in town (only once in the chapter where you arrived in town) */
     case 'START_RECRUIT':
       return { ...state, recruiting: true, candidate: null, recruitAvailable: false, scene: 'ENCOUNTER' }
 
-    /** 出会いをやめて街に戻る */
+    /** Cancel the encounter and return to town */
     case 'CANCEL_RECRUIT':
       return { ...state, recruiting: false, candidate: null, scene: 'TOWN' }
 
-    /** 手持ちから相棒を手放す (最後の1体は手放せない) */
+    /** Release a partner from the party (the last one cannot be released) */
     case 'DISCARD_MEMBER': {
       const index = action.payload?.index
       if (state.party.length <= 1 || !state.party[index]) return state
@@ -172,14 +172,14 @@ function reduce(state, action) {
       return mirrorActive({ ...state, party }, activeIndex)
     }
 
-    /** バトルに出す相棒を選んで、道中のバトルを始める */
+    /** Choose the partner to send into battle and start the battle on the road */
     case 'SELECT_BATTLE_MEMBER': {
       const index = action.payload?.index
       if (!state.party[index]) return state
       return startBattle(mirrorActive({ ...state, battleDone: true }, index))
     }
 
-    /** セーブデータから再開 (街から始まる) */
+    /** Resume from the save data (starts from a town) */
     case 'LOAD_GAME': {
       const { party, activeIndex, chaptersCleared, wins, score } = action.payload
       const index = Math.min(activeIndex ?? 0, party.length - 1)
@@ -192,7 +192,7 @@ function reduce(state, action) {
       }, index)
     }
 
-    /** AI 生成したカードのテキスト・画像を反映する (候補・手持ちのどれか。別の個体向けの遅延結果は無視) */
+    /** Reflect the AI-generated card text and image (for either the candidate or a party member. A delayed result for another individual is ignored) */
     case 'UPDATE_CARD': {
       const { cardId, ...patch } = action.payload
       if (state.card?.id === cardId) {
@@ -210,7 +210,7 @@ function reduce(state, action) {
       return { ...state, party }
     }
 
-    /** 章を始める (最初の章・街から次の冒険へ出る時) */
+    /** Start a chapter (the first chapter, or when leaving town for the next adventure) */
     case 'START_CHAPTER':
       return {
         ...state,
@@ -233,14 +233,14 @@ function reduce(state, action) {
       const { choiceId, choiceType, choiceText, illustrationUrl } = action.payload
       const lifeform = applyChoice(state.lifeform, choiceType)
 
-      // 冒険ログに記録
+      // Record in the adventure log
       const sceneEntry = {
         sceneId:    state.currentSceneIndex,
         title:      state.currentSceneData?.title ?? '',
         chosenId:   choiceId,
         chosenText: choiceText,
         choiceType,
-        illustrationUrl: illustrationUrl ?? null, // そのシーンで表示した挿絵(届かなければ null)
+        illustrationUrl: illustrationUrl ?? null, // the illustration shown in that scene (null if it did not arrive)
       }
       const adventureLog = {
         ...state.adventureLog,
@@ -252,7 +252,7 @@ function reduce(state, action) {
 
       if (nextIndex >= TOTAL_SCENES) return arriveAtTown(next)
       if (nextIndex === BATTLE_AT_SCENE && !state.battleDone) {
-        // 手持ちが複数いるなら、相手を先に抽選して見せたうえで、バトルに出す相棒を選ばせる
+        // If the party has several partners, draw the opponent first and show it, then let the player choose the partner to send into battle
         return next.party.length > 1
           ? { ...next, pendingCpuCard: pickCpuCard(state.chaptersCleared), scene: 'PARTY_SELECT' }
           : startBattle({ ...next, battleDone: true })

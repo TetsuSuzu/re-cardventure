@@ -4,10 +4,10 @@ import {
   ELEMENT_NAMES, STAGE_NAMES, TRAIT_NAMES, RARITY_NAMES, SKILL_DEFAULTS, getDisplayName,
 } from './displayNames.js'
 
-/** 日本語文字(ひらがな・カタカナ、CJK 統合漢字、全角句読点)の判定 */
+/** Detection of Japanese characters (hiragana, katakana, CJK unified ideographs, fullwidth punctuation) */
 const JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF\u3000-\u303F]/
 
-/** 定義済みの (category, id) の組を全カテゴリ分並べる */
+/** All defined (category, id) pairs across every category */
 const KNOWN_PAIRS = [
   ...Object.keys(ELEMENT_NAMES).map((id) => ['element', id]),
   ...STAGE_NAMES.map((_, i) => ['stage', i]),

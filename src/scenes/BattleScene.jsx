@@ -21,7 +21,7 @@ export default function BattleScene() {
   const logRef = useRef(null)
 
   useEffect(() => {
-    // ログエリアを常に最下部にスクロール
+    // Always scroll the log area to the bottom
     if (logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight
     }
@@ -57,7 +57,7 @@ export default function BattleScene() {
       </header>
 
       <div className="battle-scene__body">
-        {/* CPU側 */}
+        {/* CPU side */}
         <div className="battle-scene__side battle-scene__side--cpu">
           <div className="battle-scene__card-wrap">
             <CardViewer card={cpuCard} size="sm" />
@@ -65,7 +65,7 @@ export default function BattleScene() {
           <HpBar current={cpuCard.currentHp} max={cpuCard.hp} color="var(--color-power)" />
         </div>
 
-        {/* バトルログ */}
+        {/* Battle log */}
         <div className="battle-scene__log" ref={logRef}>
           {log.slice(-6).map((entry, i) => (
             <div key={i} className="battle-scene__log-entry" style={{ animationDelay: `${i * 0.04}s` }}>
@@ -74,7 +74,7 @@ export default function BattleScene() {
           ))}
         </div>
 
-        {/* プレイヤー側 */}
+        {/* Player side */}
         <div className="battle-scene__side battle-scene__side--player">
           <div className="battle-scene__card-wrap">
             <CardViewer card={playerCard} size="sm" />
@@ -82,7 +82,7 @@ export default function BattleScene() {
           <HpBar current={playerCard.currentHp} max={playerCard.hp} color="var(--color-bond)" />
         </div>
 
-        {/* アクションボタン */}
+        {/* Action buttons */}
         <div className="battle-scene__actions">
           <button
             className="btn battle-scene__action-btn"

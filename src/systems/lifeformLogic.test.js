@@ -2,16 +2,16 @@ import { describe, it, expect } from 'vitest'
 import fc from 'fast-check'
 import { determineElement, applyChoice, ELEMENT_IDS, TRAIT_IDS, CHOICE_EFFECTS } from './lifeformLogic.js'
 
-/** stats の各値(10〜100 の整数) */
+/** Each stats value (an integer from 10 to 100) */
 const statArb = fc.integer({ min: 10, max: 100 })
 
-/** stats から lifeform を組み立てる */
+/** Build a lifeform from stats */
 const toLifeform = (power, speed, wisdom, bond) => ({ stats: { power, speed, wisdom, bond } })
 
 /**
- * 変更前(日本語を返す版、git HEAD)の判定規則を英語識別子へ 1:1 で対応させたリファレンス実装。
- * 炎→fire, 水→water, 風→wind, 土→earth, 光→light, 闇→dark。
- * 最大値が同値のときは Object.entries の順(power, speed, wisdom, bond)を保つ安定ソートで先頭を選ぶ。
+ * Reference implementation that maps the decision rules before the change (the version that returned Japanese, git HEAD) 1:1 onto English identifiers.
+ * The Japanese words for fire, water, wind, earth, light, and dark map to fire, water, wind, earth, light, and dark.
+ * When the maximum values tie, take the first one by a stable sort that keeps the order of Object.entries (power, speed, wisdom, bond).
  */
 function referenceElement({ power, speed, wisdom, bond }) {
   if (power >= 70 && speed >= 70) return 'fire'
@@ -48,7 +48,7 @@ describe('determineElement', () => {
     )
   })
 
-  // 境界値の具体例
+  // Concrete examples of boundary values
   describe('boundary values', () => {
     const cases = [
       ['power and speed both 70 -> fire', [70, 70, 10, 10], 'fire'],
@@ -71,7 +71,7 @@ describe('determineElement', () => {
   })
 })
 
-/** applyChoice 用: choiceType と、既存 trait(重複なし・0〜5 件)を持つ lifeform */
+/** For applyChoice: a lifeform with a choiceType and existing traits (no duplicates, 0 to 5) */
 const choiceTypeArb = fc.constantFrom(...Object.keys(CHOICE_EFFECTS))
 const traitsArb = fc.shuffledSubarray(TRAIT_IDS, { minLength: 0, maxLength: 5 })
 const lifeformArb = fc.record({

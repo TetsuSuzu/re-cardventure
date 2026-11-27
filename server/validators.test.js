@@ -10,7 +10,7 @@ import {
   sanitizeTrait
 } from './validators.js'
 
-/** 任意の入力(文字列・空文字・undefined・null・数値・オブジェクト) */
+/** Any input (a string, an empty string, undefined, null, a number, an object) */
 const arbAnyInput = fc.oneof(
   fc.string(),
   fc.constant(''),
@@ -22,7 +22,7 @@ const arbAnyInput = fc.oneof(
   fc.array(fc.string())
 )
 
-/** 許可リスト内の値に大文字小文字・前後の空白の違いを加えたもの */
+/** A value in the allow list with differences in case and surrounding whitespace added */
 const arbVariant = (list) =>
   fc.tuple(
     fc.constantFrom(...list),

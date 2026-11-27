@@ -7,7 +7,7 @@ const input = {
   lifeformAppearance: 'A small fox made of starlight',
   element: 'light',
 }
-/** 末尾に付く画風と構図の固定文言 */
+/** Fixed art style and composition text appended at the end */
 const STYLE_TAIL = 'Fantasy storybook illustration, glowing energy, adventurous atmosphere, gentle and family-friendly, anime style, vibrant colors, detailed background, subject centered so the image can be cropped to a wide frame'
 
 describe('buildIllustrationPrompt', () => {

@@ -11,7 +11,7 @@ const CURRENT_VERSION = 3
 const statArb = fc.integer({ min: 10, max: 100 })
 const traitArb = fc.constantFrom('brave', 'wise', 'swift', 'bond', 'cautious', 'wild')
 
-/** 実際の形に合う lifeform を生成し、createPartnerCard で card を作る */
+/** Generate a lifeform that matches the real shape and make the card with createPartnerCard */
 const memberArb = fc.record({
   name: fc.string({ minLength: 1, maxLength: 12 }),
   appearance: fc.string({ maxLength: 30 }),
@@ -22,7 +22,7 @@ const memberArb = fc.record({
   return { lifeform, card: createPartnerCard(lifeform) }
 })
 
-/** party(1〜3件)・activeIndex・各カウンタを持つ game state */
+/** A game state with party (1 to 3), activeIndex, and the counters */
 const stateArb = fc.array(memberArb, { minLength: 1, maxLength: 3 }).chain(party =>
   fc.record({
     party: fc.constant(party),

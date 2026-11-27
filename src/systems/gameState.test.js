@@ -4,7 +4,7 @@ import { gameReducer, initialState, BATTLE_AT_SCENE } from './gameState.js'
 import { createPartnerCard } from './cardGenerator.js'
 import { determineElement } from './lifeformLogic.js'
 
-/** 実在の関数で相棒を 1 体組み立てる */
+/** Build one partner with the real functions */
 function makeMember(name) {
   const base = {
     name,
@@ -15,7 +15,7 @@ function makeMember(name) {
   return { lifeform, card: createPartnerCard(lifeform) }
 }
 
-/** CHOOSE_OPTION を押す直前(道中バトルの 1 つ前のシーン)の state を作る */
+/** Build the state right before pressing CHOOSE_OPTION (the scene one before the battle on the road) */
 function makeStateBeforeBattle(partySize, chaptersCleared = 0) {
   const party = Array.from({ length: partySize }, (_, i) => makeMember(`Partner${i}`))
   return {
@@ -40,7 +40,7 @@ const choose = (state) => gameReducer(state, {
 
 const select = (state, index) => gameReducer(state, { type: 'SELECT_BATTLE_MEMBER', payload: { index } })
 
-/** 比較対象のフィールド (currentHp などバトル用の追加分は除く) */
+/** Fields to compare (excluding the battle-only additions such as currentHp) */
 const pickFields = ({ id, name, element, hp, atk, def, spd, skill }) => ({ id, name, element, hp, atk, def, spd, skill })
 
 describe('pending CPU card on party select', () => {
@@ -89,13 +89,13 @@ describe('pending CPU card on party select', () => {
     expect(next.pendingCpuCard).toBeNull()
     expect(next.scene).toBe('ADVENTURE')
 
-    // 次の章のパーティ選択でも、改めて相手が抽選される
+    // In the party select of the next chapter, an opponent is drawn again
     const again = choose({ ...next, currentSceneIndex: BATTLE_AT_SCENE - 1, battleDone: false })
     expect(again.scene).toBe('PARTY_SELECT')
     expect(again.pendingCpuCard).toBeTruthy()
   })
 
-  // Feature: english-localization, Property 8: 表示した相手と戦う相手は同一である
+  // Feature: english-localization, Property 8: The opponent shown and the opponent fought are the same
   it('Property 8: the opponent shown equals the opponent fought', () => {
     // **Validates: Requirements 14.1, 14.4**
     fc.assert(

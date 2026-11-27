@@ -1,9 +1,9 @@
 import { apiUrl } from './apiClient'
 
 /**
- * API モード用: カードのテキスト(名前・フレーバー・スキル名)と画像を生成する。
- * 失敗しても例外は投げず、取れたものだけ返す (モック時は null)。
- * 戻り値は gameState の UPDATE_CARD にそのまま渡せる形。
+ * For API mode: generate the card text (name, flavor, skill name) and the image.
+ * It does not throw on failure and returns only what could be obtained (null in mock mode).
+ * The return value is in a form that can be passed as is to UPDATE_CARD in gameState.
  */
 export async function fetchCardAssets(card, lifeform, adventureSummary) {
   if (import.meta.env.VITE_USE_MOCK !== 'false') return null

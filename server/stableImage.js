@@ -1,18 +1,18 @@
-// Stable Image Core のリクエスト本文の組み立てと、レスポンスの読み取り(AWS SDK に依存しない純粋な関数)
-// 仕様: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-diffusion-stable-image-core-text-image-request-response.html
+// Building the request body for Stable Image Core and reading the response (pure functions that do not depend on the AWS SDK)
+// Specification: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-diffusion-stable-image-core-text-image-request-response.html
 
-/** 画像生成の既定モデル(LEGACY。2027-05-09 まで利用可) */
+/** Default model for image generation (LEGACY. Available until 2027-05-09) */
 export const DEFAULT_IMAGE_MODEL = 'stability.stable-image-core-v1:1'
 
-/** 画像生成の既定リージョン(東京にはこのモデルがない) */
+/** Default region for image generation (this model is not available in Tokyo) */
 export const DEFAULT_IMAGE_REGION = 'us-west-2'
 
-/** prompt の最大文字数(仕様: 10,000 文字) */
+/** Maximum number of characters of the prompt (specification: 10,000 characters) */
 export const MAX_PROMPT_LENGTH = 10000
 
 /**
- * Stable Image Core のリクエスト本文を組み立てる。
- * 出力は JPEG にする。1:1 は約 1MP で、PNG だと 1 枚が base64 で 1〜2MB になり、localStorage(約 5MB)がすぐ溢れるため。
+ * Build the request body for Stable Image Core.
+ * The output is JPEG. 1:1 is about 1MP, and a PNG would be 1 to 2MB per image in base64 and would quickly overflow localStorage (about 5MB).
  */
 export function buildImageRequest(prompt) {
   if (typeof prompt !== 'string' || prompt.trim() === '') {
@@ -25,8 +25,8 @@ export function buildImageRequest(prompt) {
 }
 
 /**
- * レスポンス本文(JSON を解析済み)から画像を取り出し、data URL にして返す。
- * finish_reasons[0] が null なら成功。フィルターや推論エラーのときは例外を投げる。
+ * Take the image out of the response body (JSON already parsed) and return it as a data URL.
+ * If finish_reasons[0] is null, it succeeded. Throws an exception on a filter or an inference error.
  */
 export function parseImageResponse(parsed) {
   const reason = parsed?.finish_reasons?.[0]

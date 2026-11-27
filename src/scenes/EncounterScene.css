@@ -45,7 +45,7 @@
   letter-spacing: 0.2em;
 }
 
-/* 狭い画面は縦並び、広い画面はカードと説明を横並びにして1画面に収める */
+/* Vertical on narrow screens; on wide screens, put the card and the description side by side to fit on one screen */
 .encounter-scene__main {
   display: flex;
   flex-direction: column;

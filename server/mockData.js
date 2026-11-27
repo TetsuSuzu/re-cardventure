@@ -1,7 +1,7 @@
-// サーバー側モックデータ（src/systems/mockData.js と同一内容）
-// Docker ビルドコンテキストを server/ に限定するため、コピーして保持する。
-// フロント側を変更したらこちらも同期すること。
-// モックデータ: API未接続時に使用
+// Server-side mock data (same content as src/systems/mockData.js)
+// Kept as a copy so that the Docker build context can be limited to server/.
+// When the frontend side is changed, sync this one as well.
+// Mock data: used when the API is not connected
 
 export const MOCK_LIFEFORMS = [
   {

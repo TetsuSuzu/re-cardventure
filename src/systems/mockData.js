@@ -1,4 +1,4 @@
-// モックデータ: API未接続時に使用
+// Mock data: used when the API is not connected
 
 export const MOCK_LIFEFORMS = [
   {

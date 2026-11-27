@@ -21,7 +21,7 @@
   --element-light: #fff9c4;
   --element-dark:  #9c27b0;
 
-  /* ラテン文字向けのシステムフォントを先頭に置く(外部読み込みは増やさない) */
+  /* Put system fonts for Latin characters first (do not add external loading) */
   --font-base:  'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans JP', sans-serif;
   --font-title: 'Cinzel', 'Noto Serif JP', serif;
 }
@@ -49,7 +49,7 @@ button {
   cursor: pointer;
 }
 
-/* ===== 共通アニメーション ===== */
+/* ===== Shared animations ===== */
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0; }
@@ -90,7 +90,7 @@ button {
   to   { opacity: 1; transform: translateX(0); }
 }
 
-/* ===== ローディングスピナー ===== */
+/* ===== Loading spinner ===== */
 .spinner {
   width: 40px;
   height: 40px;
@@ -103,7 +103,7 @@ button {
   to { transform: rotate(360deg); }
 }
 
-/* ===== 共通ボタン ===== */
+/* ===== Shared buttons ===== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -134,7 +134,7 @@ button {
   box-shadow: 0 0 24px rgba(124, 106, 255, 0.6);
 }
 
-/* ===== 進行度インジケーター ===== */
+/* ===== Progress indicator ===== */
 .progress-dots {
   display: flex;
   gap: 6px;
@@ -154,7 +154,7 @@ button {
   animation: glowPulse 1.2s ease-in-out infinite;
 }
 
-/* ===== エラートースト ===== */
+/* ===== Error toast ===== */
 .error-toast {
   position: fixed;
   bottom: 24px;

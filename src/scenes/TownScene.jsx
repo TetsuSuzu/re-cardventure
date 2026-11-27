@@ -3,14 +3,14 @@ import CardViewer from '../components/CardViewer'
 import { MAX_PARTY } from '../systems/gameState'
 import './TownScene.css'
 
-/** 次の冒険先。選んだ冒険先は物語の生成にも渡される */
+/** The next destination. The chosen destination is also passed to story generation */
 const DESTINATIONS = [
   { id: 'forest', name: 'Misty Forest',     icon: '🌲', desc: 'An ancient forest wrapped in bewildering mist' },
   { id: 'desert', name: 'Scorching Desert', icon: '🏜️', desc: 'Ruins lie sleeping beyond the mirages' },
   { id: 'peak',   name: 'Frozen Pass',      icon: '🏔️', desc: 'A blizzard-swept trail. Something waits ahead' },
 ]
 
-/** 冒険の拠点。上=手持ちの相棒、下=次の冒険先・仲間との出会い */
+/** The base of the adventure. Top = the partners in the party, bottom = the next destination and encounters with companions */
 export default function TownScene() {
   const { state, dispatch } = useGame()
   const { party, activeIndex, chaptersCleared, wins, score, recruitAvailable } = state
@@ -31,7 +31,7 @@ export default function TownScene() {
           <span className="town-scene__saved">✓ Autosaved</span>
         </header>
 
-        {/* 上: 手持ちの相棒 */}
+        {/* Top: the partners in the party */}
         <section className="town-scene__party">
           <h2 className="town-scene__heading">Your Partners ({party.length}/{MAX_PARTY})</h2>
           <div className="town-scene__party-list">
@@ -52,7 +52,7 @@ export default function TownScene() {
           </div>
         </section>
 
-        {/* 下: 統計・冒険先・仲間との出会い */}
+        {/* Bottom: stats, destination, and encounters with companions */}
         <div className="town-scene__main">
           <div className="town-scene__side">
             <div className="town-scene__stats">

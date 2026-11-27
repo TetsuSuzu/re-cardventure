@@ -11,7 +11,7 @@ export default function ResultScene() {
   const isWin = battle.status === 'playerWin'
   const { playerCard, cpuCard } = battle
 
-  // バトル統計
+  // Battle stats
   const dealtDmg    = cpuCard.hp - Math.max(0, cpuCard.currentHp)
   const receivedDmg = playerCard.hp - Math.max(0, playerCard.currentHp)
   const skillCount  = battle.skillUsed?.player ?? 0
@@ -19,7 +19,7 @@ export default function ResultScene() {
   return (
     <div className="result-scene">
       <div className="result-scene__inner">
-        {/* 勝敗 */}
+        {/* Win or loss */}
         <div className={`result-scene__verdict result-scene__verdict--${isWin ? 'win' : 'lose'}`}>
           {isWin ? '🎉 Victory!' : '💀 Defeat'}
         </div>
@@ -30,12 +30,12 @@ export default function ResultScene() {
             : `${playerCard.name} fell to ${cpuCard.name}. Better luck next time. The adventure goes on.`}
         </p>
 
-        {/* カード表示 */}
+        {/* Card display */}
         <div className="result-scene__card-wrap">
           <CardViewer card={playerCard} size="md" />
         </div>
 
-        {/* 統計 */}
+        {/* Stats */}
         <div className="result-scene__stats">
           <div className="result-scene__stat">
             <span>Damage Dealt</span>
@@ -51,7 +51,7 @@ export default function ResultScene() {
           </div>
         </div>
 
-        {/* ボタン */}
+        {/* Buttons */}
         <div className="result-scene__actions">
           <button
             className="btn btn--primary"

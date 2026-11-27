@@ -1,8 +1,8 @@
 import { apiUrl } from './apiClient'
 
 /**
- * 冒険シーンの挿絵の依頼本文を作る。
- * シーンのタイトルと本文(narrative)をもとにする。選んだ選択肢は使わない(選ぶ前に頼むため)。
+ * Build the request body for an adventure scene illustration.
+ * Based on the scene title and body (narrative). The chosen option is not used (because the request is made before choosing).
  */
 export function buildIllustrationBody(scene, lifeform) {
   return {
@@ -20,10 +20,10 @@ const defaultPost = (path, body) => fetch(apiUrl(path), {
 }).then(r => r.json())
 
 /**
- * API モード用: シーンの挿絵を 1 枚だけ頼む。1 回の呼び出しで依頼は 1 回(画像 1 枚ごとに費用がかかる)。
- * 失敗しても例外は投げず null を返す。
- * isStale() が true のとき(シーンが変わった後に届いた応答)は、画像を捨てて null を返す。
- * post は差し替え用(テストで使う)。
+ * For API mode: request just one illustration for the scene. One request per call (each image costs money).
+ * It does not throw on failure and returns null.
+ * When isStale() is true (a response that arrived after the scene changed), the image is discarded and null is returned.
+ * post is for swapping in (used in tests).
  */
 export async function fetchSceneIllustration(scene, lifeform, isStale = () => false, post = defaultPost) {
   try {

@@ -7,9 +7,9 @@ import './TitleScene.css'
 export default function TitleScene({ justLoggedIn = false }) {
   const { dispatch } = useGame()
   const canvasRef = useRef(null)
-  const [save] = useState(() => loadGame()) // セーブデータがあれば「続きから」を出す
+  const [save] = useState(() => loadGame()) // If there is save data, show "Continue"
 
-  // 星背景アニメーション
+  // Star background animation
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return

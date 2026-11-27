@@ -122,7 +122,7 @@
   padding: 8px 20px;
 }
 
-/* 上: 手持ちの相棒 */
+/* Top: the partners in the party */
 .town-scene__party {
   display: flex;
   flex-direction: column;
@@ -133,7 +133,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-/* 狭い画面: カード枠(170px)が 3 列に収まらないので 1 列に積む */
+/* Narrow screens: the card frame (170px) does not fit in 3 columns, so stack them in 1 column */
 @media (max-width: 640px) {
   .town-scene__party-list { grid-template-columns: minmax(0, 1fr); }
 }

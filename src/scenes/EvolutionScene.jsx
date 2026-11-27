@@ -6,20 +6,20 @@ import CardViewer from '../components/CardViewer'
 import { getDisplayName } from '../systems/displayNames'
 import './EvolutionScene.css'
 
-/** 章の終わり: 街に到着し、パートナーが進化する。区切りとして点数も表示する */
+/** End of a chapter: arrive in town and the partner evolves. The score is also shown as a break */
 export default function EvolutionScene() {
   const { state, dispatch } = useGame()
   const { card, evolution, adventureLog, lifeform, score } = state
   const [showAfter, setShowAfter] = useState(false)
   const assetsRequestedFor = useRef(null)
 
-  // 進化前のカードを見せてから、進化後のカードを登場させる
+  // Show the card before evolution, then bring in the card after evolution
   useEffect(() => {
     const t = setTimeout(() => setShowAfter(true), 1400)
     return () => clearTimeout(t)
   }, [])
 
-  // API モード: 進化後の名前・イラストを生成して差し替える
+  // API mode: generate the name and illustration after evolution and swap them in
   useEffect(() => {
     if (!card || !evolution || assetsRequestedFor.current === card.id + card.stage) return
     assetsRequestedFor.current = card.id + card.stage

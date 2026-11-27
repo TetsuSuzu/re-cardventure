@@ -3,7 +3,7 @@ import CardViewer from '../components/CardViewer'
 import { getDisplayName } from '../systems/displayNames.js'
 import './PartySelectScene.css'
 
-/** 道中のバトルに出す相棒を選ぶ (手持ちが2体以上のとき) */
+/** Choose the partner to send into the battle on the road (when the party has 2 or more partners) */
 export default function PartySelectScene() {
   const { state, dispatch } = useGame()
   const { party, activeIndex, pendingCpuCard } = state

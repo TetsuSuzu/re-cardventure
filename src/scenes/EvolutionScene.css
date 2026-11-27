@@ -55,7 +55,7 @@
   width: 100%;
 }
 
-/* 広い画面ではカードと説明を横並びにして1画面に収める */
+/* On wide screens, put the card and the description side by side to fit on one screen */
 @media (min-width: 820px) {
   .evolution-scene__main {
     flex-direction: row;
@@ -139,7 +139,7 @@
   cursor: default;
 }
 
-/* 狭い画面: 進化前後のカードを縦に並べる(カード枠の幅は変えない。横並びだと 360px に収まらない) */
+/* Narrow screens: stack the cards before and after evolution vertically (the card frame width is not changed. Side by side does not fit in 360px) */
 @media (max-width: 600px) {
   .evolution-scene__cards { flex-direction: column; gap: 8px; min-height: 0; }
   .evolution-scene__arrow { transform: rotate(90deg); }
