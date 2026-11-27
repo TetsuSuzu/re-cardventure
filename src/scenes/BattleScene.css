@@ -145,8 +145,11 @@
   background: linear-gradient(to top, var(--color-bg) 70%, transparent);
 }
 
-/* Rounded pills of the same size (44px is the smallest comfortable touch target), grouped in the middle of the screen */
-.battle-scene__action-btn {
+/*
+ * Rounded pills of the same size (44px is the smallest comfortable touch target), grouped in the middle of the screen.
+ * The selectors start with .btn because index.css (the shared .btn rules) is loaded after this file (main.jsx imports App first).
+ */
+.btn.battle-scene__action-btn {
   height: 44px;
   min-width: 140px;
   padding: 0 22px;
@@ -157,13 +160,13 @@
 }
 
 /* Skill: a secondary button with a yellow outline */
-.battle-scene__action-btn--skill {
+.btn.battle-scene__action-btn--skill {
   border-color: var(--color-wisdom);
   background: rgba(255, 230, 109, 0.08);
   color: var(--color-wisdom);
 }
 
-.battle-scene__action-btn--skill:hover:not(:disabled) {
+.btn.battle-scene__action-btn--skill:hover:not(:disabled) {
   background: rgba(255, 230, 109, 0.18);
   box-shadow: 0 0 16px rgba(255, 230, 109, 0.4);
 }
@@ -174,15 +177,15 @@
 }
 
 /* While a button cannot be pressed (during a round, or no skill uses left): faded, no glow, and no lift on hover */
-.battle-scene__action-btn:disabled,
-.battle-scene__action-btn:disabled:hover {
+.btn.battle-scene__action-btn:disabled,
+.btn.battle-scene__action-btn:disabled:hover {
   opacity: 0.4;
   cursor: not-allowed;
   box-shadow: none;
   transform: none;
 }
-.battle-scene__action-btn.btn--primary:disabled { background: var(--color-primary); }
-.battle-scene__action-btn--skill:disabled { background: rgba(255, 230, 109, 0.08); }
+.btn.battle-scene__action-btn.btn--primary:disabled { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.btn.battle-scene__action-btn--skill:disabled { background: rgba(255, 230, 109, 0.08); border-color: var(--color-wisdom); color: var(--color-wisdom); }
 
 /* Put yourself (left) and the opponent (right) side by side, with the log and buttons below, to fit on one screen */
 .battle-scene__body {
