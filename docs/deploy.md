@@ -104,3 +104,41 @@ A response containing `"_fallback": true` means Bedrock text generation failed a
 - When the API cannot be reached, the front end shows the maintenance screen ("The game is temporarily unavailable.
   Please try again later." with a Retry button).
 - Delete everything with `aws cloudformation delete-stack --stack-name re-cardventure`.
+
+## 6. Automatic deployment
+
+`.github/workflows/deploy.yml` deploys on every push to `master` (it can also be started by hand with `workflow_dispatch`).
+The workflow is disabled until someone enables it in the repository's Actions settings.
+
+1. `test`: `npm ci` in the root and in `server/`, then `npm test`.
+2. `deploy-api`: packages `server/` with production dependencies and updates the Lambda function code.
+3. `deploy-frontend`: builds the front end in API mode (`VITE_USE_MOCK=false`, `VITE_API_BASE_URL` empty), zips the
+   contents of `dist/`, and uploads it to the Amplify app as a manual deployment on branch `main`
+   (`create-deployment` → upload to `zipUploadUrl` → `start-deployment`). It then checks the job every 30 seconds:
+   `SUCCEED` passes; `FAILED`, `CANCELLED`, or no result within 30 minutes fails the workflow.
+
+The Amplify app is not connected to Git. Deploy the stack once with `infra/deploy.sh` (section 3) before enabling the
+workflow, so that the Lambda function and the Amplify app with branch `main` exist.
+
+### First-time setup
+
+1. In IAM, add the OpenID Connect provider `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`) if the
+   account does not have it yet.
+2. Create a role for GitHub Actions. Trust policy: allow `sts:AssumeRoleWithWebIdentity` from that provider, with
+   `token.actions.githubusercontent.com:aud` = `sts.amazonaws.com` and `token.actions.githubusercontent.com:sub` limited to
+   this repository's `master` branch (`repo:<owner>/<repo>:ref:refs/heads/master`). Permissions, scoped to the stack's
+   function and app:
+   - `lambda:UpdateFunctionCode`, `lambda:GetFunctionConfiguration` on the function
+   - `amplify:CreateDeployment`, `amplify:StartDeployment`, `amplify:GetJob` on the app and its branch `main`
+3. In the repository settings (Secrets and variables → Actions), register the variables and the secret below.
+4. Enable the workflow.
+
+### Variables and secret
+
+| Name | Kind | Value |
+|---|---|---|
+| `AWS_ROLE_ARN` | variable | ARN of the role from step 2 |
+| `AWS_REGION` | variable | Region of the stack (for example `ap-northeast-1`) |
+| `LAMBDA_FUNCTION_NAME` | variable | Name of the API function (`<Prefix>-api`, default `re-cardventure-api`) |
+| `AMPLIFY_APP_ID` | variable | Stack output `AmplifyAppId` |
+| `VITE_LOGIN_PASSWORD` | secret | Passphrase of the in-game login screen |
