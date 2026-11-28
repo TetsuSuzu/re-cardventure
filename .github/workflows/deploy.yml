@@ -1,22 +1,18 @@
 name: Deploy
-
 on:
   push:
     branches: [master]
   workflow_dispatch:
-
 # Only one deployment at a time; a newer push waits for the running one
 concurrency:
   group: deploy
   cancel-in-progress: false
-
 permissions:
   contents: read
   id-token: write # needed to request the OIDC token
-
 jobs:
   test:
-    name: Test and build
+    name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,12 +20,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
       - run: npm ci
+      # server/*.test.js run from the root vitest and import server/ dependencies
+      - run: npm ci
+        working-directory: server
       - run: npm test
-      - run: npm run build
-        env:
-          VITE_LOGIN_PASSWORD: ${{ secrets.VITE_LOGIN_PASSWORD }}
-
   deploy-api:
     name: Deploy API (Lambda)
     needs: test
@@ -55,19 +53,57 @@ jobs:
             --zip-file fileb://function.zip
           aws lambda wait function-updated \
             --function-name "${{ vars.LAMBDA_FUNCTION_NAME }}"
-
   deploy-frontend:
-    name: Deploy frontend (Amplify)
+    name: Deploy frontend (Amplify manual deployment)
     needs: deploy-api
     runs-on: ubuntu-latest
+    env:
+      AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+      # The Amplify app is a manual-deploy app; the stack creates the branch "main"
+      AMPLIFY_BRANCH: main
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the front end in API mode
+        env:
+          VITE_USE_MOCK: 'false'
+          VITE_API_BASE_URL: ''
+          VITE_LOGIN_PASSWORD: ${{ secrets.VITE_LOGIN_PASSWORD }}
+        run: npm run build
+      - name: Zip dist/ (index.html at the zip root)
+        run: |
+          cd dist
+          zip -qr ../frontend.zip .
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Start an Amplify release job
+      - name: Upload and start the Amplify deployment
         run: |
-          aws amplify start-job \
-            --app-id "${{ vars.AMPLIFY_APP_ID }}" \
-            --branch-name "${{ github.ref_name }}" \
-            --job-type RELEASE
+          read -r JOB_ID UPLOAD_URL < <(aws amplify create-deployment \
+            --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" \
+            --query '[jobId, zipUploadUrl]' --output text)
+          curl -sSf -T frontend.zip "$UPLOAD_URL"
+          aws amplify start-deployment \
+            --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" --job-id "$JOB_ID"
+          echo "JOB_ID=$JOB_ID" >> "$GITHUB_ENV"
+      - name: Wait for the Amplify job
+        run: |
+          # Check every 30 seconds, up to 30 minutes
+          for _ in $(seq 1 60); do
+            STATUS="$(aws amplify get-job \
+              --app-id "$AMPLIFY_APP_ID" --branch-name "$AMPLIFY_BRANCH" --job-id "$JOB_ID" \
+              --query 'job.summary.status' --output text)"
+            echo "Amplify job $JOB_ID: $STATUS"
+            case "$STATUS" in
+              SUCCEED) exit 0 ;;
+              FAILED|CANCELLED) exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "Timed out waiting for the Amplify job" >&2
+          exit 1
