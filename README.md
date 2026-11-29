@@ -14,7 +14,7 @@ Resurrection (reviving the classic text-adventure genre, such as *Kamaitachi no 
 
 - Live app: https://main.d34mg3yliypua2.amplifyapp.com/
 
-- Demo video (under 3 minutes, YouTube): [link to be added]
+- Demo video (under 3 minutes, YouTube): <https://youtu.be/68PqFq8yXM8>
 
 - Test account: a login password is required. It is given in the submission form, not in this README.
 
