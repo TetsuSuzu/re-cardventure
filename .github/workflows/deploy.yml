@@ -72,7 +72,6 @@ jobs:
         env:
           VITE_USE_MOCK: 'false'
           VITE_API_BASE_URL: ''
-          VITE_LOGIN_PASSWORD: ${{ secrets.VITE_LOGIN_PASSWORD }}
         run: npm run build
       - name: Zip dist/ (index.html at the zip root)
         run: |

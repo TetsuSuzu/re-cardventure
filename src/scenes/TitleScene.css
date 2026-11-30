@@ -79,7 +79,7 @@
   animation: fadeInUp 1.5s ease both;
 }
 
-/* ===== Zoom-in animation right after login ===== */
+/* ===== Zoom-in animation of the logo (played every time the title screen is shown) ===== */
 @keyframes zoomInDepth {
   0% {
     opacity: 0;
