@@ -26,14 +26,14 @@ Parameters:
     Type: String
     Default: ""
     Description: Name for the created role (empty = auto-generated). Ignored when ExistingRoleArn is set.
-  BasicAuthUser:
-    Type: String
-    Default: ""
-    Description: Amplify basic auth user (empty = disabled)
-  BasicAuthPassword:
-    Type: String
-    NoEcho: true
-    Default: ""
+  ReservedConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: >-
+      Reserved concurrent executions of the API function, an upper limit on parallel Bedrock calls.
+      0 = no limit (not set). A value that leaves fewer than 10 unreserved concurrent executions
+      in the account cannot be set.
   ThrottleRate:
     Type: Number
     Default: 5
@@ -45,9 +45,7 @@ Conditions:
   UseExistingRole: !Not [!Equals [!Ref ExistingRoleArn, ""]]
   CreateRole: !Equals [!Ref ExistingRoleArn, ""]
   NamedRole: !Not [!Equals [!Ref RoleName, ""]]
-  UseBasicAuth: !And
-    - !Not [!Equals [!Ref BasicAuthUser, ""]]
-    - !Not [!Equals [!Ref BasicAuthPassword, ""]]
+  HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, 0]]
 
 Resources:
   FunctionRole:
@@ -101,6 +99,7 @@ Resources:
       Timeout: 30 # HTTP API integrations time out after 30 seconds at most
       Architectures: [x86_64]
       Role: !If [UseExistingRole, !Ref ExistingRoleArn, !GetAtt FunctionRole.Arn]
+      ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ReservedConcurrency, !Ref AWS::NoValue]
       Environment:
         Variables:
           BEDROCK_TEXT_MODEL: !Ref BedrockTextModel
@@ -119,12 +118,6 @@ Resources:
     Properties:
       Name: !Sub "${Prefix}-web"
       Platform: WEB
-      BasicAuthConfig: !If
-        - UseBasicAuth
-        - EnableBasicAuth: true
-          Username: !Ref BasicAuthUser
-          Password: !Ref BasicAuthPassword
-        - !Ref AWS::NoValue
       CustomRules:
         - Source: "/api/<*>"
           Target: !Sub "https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/api/<*>"
