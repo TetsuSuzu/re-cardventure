@@ -53,8 +53,7 @@ export BEDROCK_TEXT_MODEL=jp.anthropic.claude-haiku-4-5-20251001-v1:0
 export BEDROCK_IMAGE_MODEL=stability.stable-image-core-v1:1 BEDROCK_IMAGE_REGION=us-west-2
 export ROLE_ARN=arn:aws:iam::<account-id>:role/<existing-role>   # optional: reuse an existing Lambda role
 export ROLE_NAME=my-cardventure-role            # optional: name of the role created by the stack
-export VITE_LOGIN_PASSWORD=<passphrase>         # passphrase of the in-game login screen (empty = Enter alone passes)
-export BASIC_AUTH_USER=<user> BASIC_AUTH_PASSWORD=<strong-password>   # optional: Amplify basic auth
+export RESERVED_CONCURRENCY=5                   # optional: reserved concurrency of the API function (empty or 0 = no limit)
 bash infra/deploy.sh
 ```
 
@@ -65,23 +64,19 @@ bash infra/deploy.sh
 - Do not write account IDs, ARNs, URLs, or passwords into files of this repository. Pass them as environment variables.
 
 Template parameters (see `infra/template.yaml`): `Prefix`, `BedrockTextModel`, `BedrockImageModel`,
-`BedrockImageRegion`, `ExistingRoleArn`, `RoleName`, `BasicAuthUser`/`BasicAuthPassword`, `ThrottleRate`/`ThrottleBurst`.
+`BedrockImageRegion`, `ExistingRoleArn`, `RoleName`, `ReservedConcurrency`, `ThrottleRate`/`ThrottleBurst`.
 
-### Choosing how to protect the site
+### Public access and cost protection
 
-The in-game login screen is always shown. Amplify basic auth is an optional second gate and is not used now:
+The site is public and has no authentication: anyone who opens the URL can play. The Bedrock cost is protected by:
 
-- `VITE_LOGIN_PASSWORD`: the passphrase of the in-game login screen. The screen is shown until the player passes it once
-  in the browser session. When the value is empty, the screen is still shown and Enter alone passes it (for development).
-  The production build passes the passphrase, so production requires it.
-  The value is built into the front-end bundle, so it is only a simple gate and not a secret.
-- `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD`: Amplify basic auth (a browser dialog). Some company browsers do not show the
-  basic auth dialog, so this is not used now. If you turn it on, the player sees both the basic auth dialog and the
-  login screen. Use a strong password and never commit it.
-
-> **Turning basic auth off.** Removing the `BasicAuthUser` / `BasicAuthPassword` parameters from the stack does **not**
-> turn basic auth off on an Amplify app where it was already enabled: the setting stays on the app. To turn it off, also run
-> `aws amplify update-app --app-id <AmplifyAppId> --no-enable-basic-auth`.
+- **Throttling** of the API Gateway HTTP API: `ThrottleRate` / `ThrottleBurst` (default 5 requests per second, burst 10).
+- **Reserved concurrency** of the API function: `ReservedConcurrency` (`RESERVED_CONCURRENCY` in `infra/deploy.sh`).
+  It caps how many requests, and so how many Bedrock calls, run at the same time; extra requests are rejected with an
+  error until one finishes. `0` (the default) sets no limit. A value that would leave fewer than 10 unreserved concurrent
+  executions in the account cannot be set, so on an account with a low concurrency quota the deployment fails.
+- **AWS Budgets alerts** (optional, if you have permission): a monthly cost budget with an email alert tells you when the
+  Bedrock spending grows. Budgets only notifies; it does not stop the API.
 
 ## 4. Verify
 
@@ -89,7 +84,6 @@ The in-game login screen is always shown. Amplify basic auth is an optional seco
 SITE=<SiteUrl>
 curl "$SITE/api/health"                         # {"status":"ok"}
 curl -X POST "$SITE/api/story/lifeform" -H 'content-type: application/json' -d '{}'
-# With Amplify basic auth, add: -u '<user>:<password>'
 ```
 
 A response containing `"_fallback": true` means Bedrock text generation failed and mock data was used.
@@ -97,10 +91,10 @@ A response containing `"_fallback": true` means Bedrock text generation failed a
 ## 5. Cost and safety
 
 - Each generated image costs about $0.04 with Stable Image Core. Text generation is billed per token.
-- **The API Gateway URL has no authentication.** Neither the in-game login screen nor Amplify basic auth protects it:
-  anyone who knows the URL can call the API (and the Bedrock calls behind it). It is protected only by throttling
-  (`ThrottleRate` / `ThrottleBurst`, default 5 requests per second, burst 10). Do not share the API URL, and keep an eye on
-  the Bedrock cost.
+- **The site and the API have no authentication.** Anyone who knows the site URL or the API Gateway URL can call the API
+  (and the Bedrock calls behind it). The limits are throttling (`ThrottleRate` / `ThrottleBurst`, default 5 requests per
+  second, burst 10) and the reserved concurrency of the API function (`ReservedConcurrency`, no limit by default).
+  Keep an eye on the Bedrock cost.
 - When the API cannot be reached, the front end shows the maintenance screen ("The game is temporarily unavailable.
   Please try again later." with a Retry button).
 - Delete everything with `aws cloudformation delete-stack --stack-name re-cardventure`.
@@ -130,10 +124,12 @@ workflow, so that the Lambda function and the Amplify app with branch `main` exi
    function and app:
    - `lambda:UpdateFunctionCode`, `lambda:GetFunctionConfiguration` on the function
    - `amplify:CreateDeployment`, `amplify:StartDeployment`, `amplify:GetJob` on the app and its branch `main`
-3. In the repository settings (Secrets and variables → Actions), register the variables and the secret below.
+3. In the repository settings (Secrets and variables → Actions → Variables), register the variables below.
 4. Enable the workflow.
 
-### Variables and secret
+### Variables
+
+The workflow uses no secrets.
 
 | Name | Kind | Value |
 |---|---|---|
@@ -141,4 +137,3 @@ workflow, so that the Lambda function and the Amplify app with branch `main` exi
 | `AWS_REGION` | variable | Region of the stack (for example `ap-northeast-1`) |
 | `LAMBDA_FUNCTION_NAME` | variable | Name of the API function (`<Prefix>-api`, default `re-cardventure-api`) |
 | `AMPLIFY_APP_ID` | variable | Stack output `AmplifyAppId` |
-| `VITE_LOGIN_PASSWORD` | secret | Passphrase of the in-game login screen |

@@ -39,10 +39,10 @@
 
 ## Infrastructure
 - Defined by the SAM template `infra/template.yaml` and deployed by `infra/deploy.sh` (steps in `docs/deploy.md`). There are no always-on resources.
-- Frontend: AWS Amplify Hosting, deployed manually as a zip of `dist/` (no Git connection). `infra/deploy.sh` builds it in API mode (`VITE_USE_MOCK=false`, `VITE_API_BASE_URL` empty, `VITE_LOGIN_PASSWORD` from the environment). A rewrite rule of the Amplify app forwards `/api/*` to the API Gateway URL, so the API is on the same origin. Amplify basic auth is optional (parameters `BasicAuthUser` / `BasicAuthPassword`).
-- API: API Gateway HTTP API (route `ANY /{proxy+}`, throttling `ThrottleRate` 5 / `ThrottleBurst` 10 by default, no authentication) → AWS Lambda (`${Prefix}-api`, Node.js 22, 512 MB, 30-second timeout) → Amazon Bedrock. Lambda uses its execution role; no AWS keys are needed on AWS. The role is created by the stack, or an existing one is passed with `ROLE_ARN`.
+- Frontend: AWS Amplify Hosting, deployed manually as a zip of `dist/` (no Git connection). `infra/deploy.sh` builds it in API mode (`VITE_USE_MOCK=false`, `VITE_API_BASE_URL` empty). A rewrite rule of the Amplify app forwards `/api/*` to the API Gateway URL, so the API is on the same origin. The site is public, with no authentication.
+- API: API Gateway HTTP API (route `ANY /{proxy+}`, throttling `ThrottleRate` 5 / `ThrottleBurst` 10 by default, no authentication) → AWS Lambda (`${Prefix}-api`, Node.js 22, 512 MB, 30-second timeout, reserved concurrency from the `ReservedConcurrency` parameter; `0` = not set) → Amazon Bedrock. Lambda uses its execution role; no AWS keys are needed on AWS. The role is created by the stack, or an existing one is passed with `ROLE_ARN`.
 - `infra/build.sh` builds the Lambda package into `build/server` (the `.js` files and `routes/` of `server/` without tests, and `npm ci --omit=dev`). `build/` is ignored by git. `*.sh` files keep LF line endings (`.gitattributes`).
-- Removing the basic auth parameters from the stack does not turn basic auth off on an Amplify app where it was enabled; run `aws amplify update-app --app-id <id> --no-enable-basic-auth` as well.
+- Cost protection: throttling and the reserved concurrency (`RESERVED_CONCURRENCY` in `infra/deploy.sh`). A reserved concurrency that leaves fewer than 10 unreserved concurrent executions in the account cannot be set.
 - Do not write account IDs, ARNs, URLs, or passwords into the repository. `infra/deploy.sh` takes them from environment variables.
 
 ## Commands
@@ -76,10 +76,9 @@
 
 ## Environment variables
 
-Frontend (the root `.env`, template `.env.example`. The template values are `VITE_USE_MOCK=true`, `VITE_API_BASE_URL=http://localhost:3001`, `VITE_LOGIN_PASSWORD=your_password_here`):
+Frontend (the root `.env`, template `.env.example`. The template values are `VITE_USE_MOCK=true`, `VITE_API_BASE_URL=http://localhost:3001`):
 - `VITE_USE_MOCK`: mock mode if anything other than `'false'` (no server or AWS needed). Mock even when unset.
 - `VITE_API_BASE_URL`: the API endpoint (a trailing slash is removed). A relative path when unset (dev uses the Vite proxy).
-- `VITE_LOGIN_PASSWORD`: no login when unset. It is embedded in the client, so it is not confidential.
 
 Server (`server/.env`, template `server/.env.example`):
 - `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION`
