@@ -4,7 +4,7 @@ import { clearSave, loadGame } from '../systems/saveData'
 import { getDisplayName } from '../systems/displayNames'
 import './TitleScene.css'
 
-export default function TitleScene({ justLoggedIn = false }) {
+export default function TitleScene() {
   const { dispatch } = useGame()
   const canvasRef = useRef(null)
   const [save] = useState(() => loadGame()) // If there is save data, show "Continue"
@@ -56,8 +56,8 @@ export default function TitleScene({ justLoggedIn = false }) {
 
       <div className="title-scene__content">
         <div className="title-scene__logo">
-          <span className={`title-scene__logo-re ${justLoggedIn ? 'title-scene__logo-re--zoom' : ''}`}>Re:</span>
-          <span className={`title-scene__logo-main ${justLoggedIn ? 'title-scene__logo-main--zoom' : ''}`}>Cardventure</span>
+          <span className="title-scene__logo-re">Re:</span>
+          <span className="title-scene__logo-main">Cardventure</span>
         </div>
 
         <p className="title-scene__tagline">

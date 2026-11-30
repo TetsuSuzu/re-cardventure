@@ -18,7 +18,7 @@ TOWN: pick a destination and go to the next chapter / meet a companion (ENCOUNTE
 ```
 
 - There is no game over even after a loss, and the adventure continues. The score never decreases. In a chapter that is lost, only the 300 points per win are not added.
-- `App.jsx` passes through three gates before rendering: API health check (MaintenanceScene) → login (LoginScene) → each scene.
+- `App.jsx` passes through a gate before rendering: API health check (MaintenanceScene) → each scene.
 - When the party has 2 or more partners, at the point the 2nd scene is chosen (`CHOOSE_OPTION`), the opponent for the battle on the road (a CPU card) is drawn first and held in `state.pendingCpuCard`, and `PARTY_SELECT` shows it as "Opponent". When a partner is chosen, `startBattle` fights with the same card (same id and same stats) and resets `pendingCpuCard` to `null` (`START_CHAPTER` also resets it to `null`). When the party has 1 partner, `startBattle` draws the opponent on the spot.
 
 ## Partners (lifeform + card)
@@ -117,7 +117,6 @@ Buffs are counted in the actions of their owner. A buff starts right after the a
 ## Save, authentication, and maintenance
 
 - Save: localStorage key `re-cardventure:save:v1`, data `version: 3`. Old data whose `version` does not match (including v1 and v2) is not loaded but discarded, and a new game starts (there is no migration). Autosaved on arrival in town and at the start of a chapter. Resuming always starts from a town. When the storage capacity is exceeded, image URLs are dropped and the save is retried.
-- Login: the login screen is always shown until the player passes it once in the session. Only the value of `VITE_LOGIN_PASSWORD` passes; if it is empty or not set, the screen is still shown and Enter alone passes (for development). The production build passes the passphrase. Amplify basic auth is not used now. The check is done on the client side and is only a simple gate included in the build output (the authenticated flag is sessionStorage `rcv_auth`).
 - Maintenance: in API mode, when `/api/health` fails, MaintenanceScene is shown. The screen shows only a generic message "The game is temporarily unavailable. Please try again later." and a retry button (Retry), and does not show business hours or the time zone.
 
 ## AI generation

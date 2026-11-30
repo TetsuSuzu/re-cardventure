@@ -3,7 +3,6 @@ import { gameReducer, initialState } from './systems/gameState'
 import { apiUrl } from './systems/apiClient'
 import { saveGame } from './systems/saveData'
 import MaintenanceScene from './scenes/MaintenanceScene'
-import LoginScene, { isAuthenticated } from './scenes/LoginScene'
 import TitleScene     from './scenes/TitleScene'
 import EncounterScene from './scenes/EncounterScene'
 import AdventureScene from './scenes/AdventureScene'
@@ -49,8 +48,6 @@ export default function App() {
   const [state, dispatch] = useReducer(gameReducer, initialState)
   const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
   const [apiStatus, setApiStatus] = useState(useMock ? 'up' : 'checking') // 'checking' | 'up' | 'down'
-  const [loggedIn, setLoggedIn]   = useState(isAuthenticated())
-  const [justLoggedIn, setJustLoggedIn] = useState(false)
 
   const recheck = useCallback(async () => {
     setApiStatus('checking')
@@ -79,20 +76,12 @@ export default function App() {
     )
   }
 
-  if (!loggedIn) {
-    return (
-      <div className="app">
-        <LoginScene onLogin={() => { setLoggedIn(true); setJustLoggedIn(true) }} />
-      </div>
-    )
-  }
-
   const SceneComponent = SCENES[state.scene] ?? TitleScene
 
   return (
     <GameContext.Provider value={{ state, dispatch }}>
       <div className="app">
-        <SceneComponent justLoggedIn={justLoggedIn} />
+        <SceneComponent />
         {state.error && (
           <div className="error-toast">
             ⚠️ {state.error}

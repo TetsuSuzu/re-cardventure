@@ -14,9 +14,7 @@ Resurrection (reviving the classic text-adventure genre, such as *Kamaitachi no 
 
 - Live app: https://main.d34mg3yliypua2.amplifyapp.com/
 
-- Demo video (under 3 minutes, YouTube): <https://youtu.be/68PqFq8yXM8>
-
-- Test account: a login password is required. It is given in the submission form, not in this README.
+- Demo video (under 3 minutes, YouTube): <https://youtu.be/rUKTwiFUo24>
 
 ---
 
@@ -45,7 +43,6 @@ When a save exists, the title screen shows "Continue", which resumes from the to
 - Elements have advantages: water beats fire, fire beats wind, wind beats earth, earth beats water, and light and dark beat each other. A strong attack deals ×1.3 damage and a weak one ×0.8, and the battle log says "It's super effective!" or "It's not very effective...". The party select screen shows Strong, Weak, or Clash (light against dark) for each partner. In chapter 1, you never meet an opponent that is strong against your partner
 - Save data is stored in the browser's `localStorage` (it is not carried over to other devices or browsers)
 - In API mode, illustrations for the adventure scenes and card images are also generated. If an image cannot be created, the game continues without it and the card shows an element icon
-- A password (passphrase) entry screen appears first, until it is passed once in the browser session. Only the value of `VITE_LOGIN_PASSWORD` passes; if it is unset or empty, Enter alone passes. The check is done in the browser, so it is only a simple gate
 - In API mode, if `/api/health` does not respond, a maintenance screen (with a Retry button) is shown
 
 ---
@@ -119,10 +116,7 @@ It plays whole adventures with the game's own reducer and battle engine (no serv
 ```
 VITE_USE_MOCK=true          # Anything other than false uses mock data (mock when unset, too)
 VITE_API_BASE_URL=http://localhost:3001   # Relative path when unset (via the Vite proxy in development)
-VITE_LOGIN_PASSWORD=your_password_here    # When unset or empty, Enter alone passes the login screen
 ```
-
-Variables that start with `VITE_` are included in the build output, so `VITE_LOGIN_PASSWORD` is not confidential.
 
 ### Backend (`server/.env`)
 
@@ -184,8 +178,6 @@ flowchart LR
 | Amazon Bedrock | Text generation (Claude Haiku 4.5) and image generation (Stable Image Core, us-west-2) | The Lambda execution role allows `bedrock:InvokeModel`; no access keys are used |
 
 **Image generation**: Stable Image Core (`stability.stable-image-core-v1:1`) is called in us-west-2. This model is not available in the Tokyo region, so only image generation uses a different region, set with `BEDROCK_IMAGE_REGION`. This model is LEGACY and is available until 2027-05-09. On failure, the game continues without an image (the card shows an element icon).
-
-**Login**: the in-game login screen is always shown until the player passes it once in the session. Only the value of `VITE_LOGIN_PASSWORD` passes; when it is empty, Enter alone passes (for development). The production build passes the passphrase. Amplify basic auth is not used now; if you turn it on, the player sees both the basic auth dialog and the login screen. See [docs/deploy.md](./docs/deploy.md) for how to turn basic auth off.
 
 **Maintenance screen**: when the front end cannot reach `/api/health`, it shows the maintenance screen with a Retry button.
 

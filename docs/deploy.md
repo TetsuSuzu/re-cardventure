@@ -53,7 +53,6 @@ export BEDROCK_TEXT_MODEL=jp.anthropic.claude-haiku-4-5-20251001-v1:0
 export BEDROCK_IMAGE_MODEL=stability.stable-image-core-v1:1 BEDROCK_IMAGE_REGION=us-west-2
 export ROLE_ARN=arn:aws:iam::<account-id>:role/<existing-role>   # optional: reuse an existing Lambda role
 export ROLE_NAME=my-cardventure-role            # optional: name of the role created by the stack
-export VITE_LOGIN_PASSWORD=<passphrase>         # passphrase of the in-game login screen (empty = Enter alone passes)
 export BASIC_AUTH_USER=<user> BASIC_AUTH_PASSWORD=<strong-password>   # optional: Amplify basic auth
 bash infra/deploy.sh
 ```
@@ -69,15 +68,10 @@ Template parameters (see `infra/template.yaml`): `Prefix`, `BedrockTextModel`, `
 
 ### Choosing how to protect the site
 
-The in-game login screen is always shown. Amplify basic auth is an optional second gate and is not used now:
+There is no in-game login screen. Amplify basic auth is optional and is not used now:
 
-- `VITE_LOGIN_PASSWORD`: the passphrase of the in-game login screen. The screen is shown until the player passes it once
-  in the browser session. When the value is empty, the screen is still shown and Enter alone passes it (for development).
-  The production build passes the passphrase, so production requires it.
-  The value is built into the front-end bundle, so it is only a simple gate and not a secret.
 - `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD`: Amplify basic auth (a browser dialog). Some company browsers do not show the
-  basic auth dialog, so this is not used now. If you turn it on, the player sees both the basic auth dialog and the
-  login screen. Use a strong password and never commit it.
+  basic auth dialog, so this is not used now. If you turn it on, the player sees the basic auth dialog. Use a strong password and never commit it.
 
 > **Turning basic auth off.** Removing the `BasicAuthUser` / `BasicAuthPassword` parameters from the stack does **not**
 > turn basic auth off on an Amplify app where it was already enabled: the setting stays on the app. To turn it off, also run
@@ -97,7 +91,7 @@ A response containing `"_fallback": true` means Bedrock text generation failed a
 ## 5. Cost and safety
 
 - Each generated image costs about $0.04 with Stable Image Core. Text generation is billed per token.
-- **The API Gateway URL has no authentication.** Neither the in-game login screen nor Amplify basic auth protects it:
+- **The API Gateway URL has no authentication.** Amplify basic auth does not protect it:
   anyone who knows the URL can call the API (and the Bedrock calls behind it). It is protected only by throttling
   (`ThrottleRate` / `ThrottleBurst`, default 5 requests per second, burst 10). Do not share the API URL, and keep an eye on
   the Bedrock cost.
@@ -141,4 +135,3 @@ workflow, so that the Lambda function and the Amplify app with branch `main` exi
 | `AWS_REGION` | variable | Region of the stack (for example `ap-northeast-1`) |
 | `LAMBDA_FUNCTION_NAME` | variable | Name of the API function (`<Prefix>-api`, default `re-cardventure-api`) |
 | `AMPLIFY_APP_ID` | variable | Stack output `AmplifyAppId` |
-| `VITE_LOGIN_PASSWORD` | secret | Passphrase of the in-game login screen |

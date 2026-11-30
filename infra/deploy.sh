@@ -4,7 +4,6 @@
 #   Optional: STACK_NAME REGION PREFIX BEDROCK_TEXT_MODEL BEDROCK_IMAGE_MODEL BEDROCK_IMAGE_REGION
 #             ROLE_ARN (existing Lambda execution role; empty = create one) ROLE_NAME (name of the created role)
 #             BASIC_AUTH_USER BASIC_AUTH_PASSWORD (empty = no basic auth; optional)
-#             VITE_LOGIN_PASSWORD (passphrase of the in-game login screen; empty = the build has no login password)
 #             THROTTLE_RATE THROTTLE_BURST SKIP_FRONTEND=1
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,10 +39,8 @@ APP_ID="$(out AmplifyAppId)"; SITE_URL="$(out SiteUrl)"
 
 if [ "${SKIP_FRONTEND:-0}" != "1" ]; then
   # Build in API mode. /api is same-origin; the Amplify rewrite forwards it to API Gateway.
-  # VITE_* values end up in the bundle, so VITE_LOGIN_PASSWORD is only a simple gate, not a secret.
-  # The login screen is always shown; if Amplify basic auth is also on, the player sees both.
   npm ci --no-audit --no-fund --silent
-  VITE_USE_MOCK=false VITE_API_BASE_URL= VITE_LOGIN_PASSWORD="${VITE_LOGIN_PASSWORD:-}" npm run build
+  VITE_USE_MOCK=false VITE_API_BASE_URL= npm run build
   rm -f build/frontend.zip
   python -c "import shutil;shutil.make_archive('build/frontend','zip','dist')"
   J="$(aws amplify create-deployment --app-id "$APP_ID" --branch-name main --output json)"
