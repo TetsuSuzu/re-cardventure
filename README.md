@@ -201,6 +201,44 @@ The `/api` proxy in `vite.config.js` is for local development and is not used on
 Before using an AWS account, check with your AWS administrator about permission to use Bedrock, the available models and regions, whether IAM roles can be configured, and the budget limit.
 
 ---
+
+## How Kiro was used
+
+### Specs
+
+[`.kiro/specs/`](./.kiro/specs/) holds a spec (requirements, design, tasks) for each feature.
+
+| Spec | Content | How it was made |
+|------|---------|-----------------|
+| [`english-localization`](./.kiro/specs/english-localization/) | Converts every on-screen string, AI-generated text, mock data, and page metadata to English, and replaces Japanese domain values with English internal identifiers plus a display-name table | Spec-driven: the spec was written first, then implemented task by task |
+| [`battle-balance-and-elements`](./.kiro/specs/battle-balance-and-elements/) | Adds element advantages, makes the barrier, speed boost, and bond surge skills work as described, and tunes the CPU strength and rarity multipliers to a target win rate in every chapter | Spec-driven: requirements, design, and tasks were written first, then implemented. [`balance-results.md`](./.kiro/specs/battle-balance-and-elements/balance-results.md) records the win rates measured with `node scripts/simulate-win-rate.mjs` before and after the tuning |
+| [`adventure-illustration-and-partner-panel`](./.kiro/specs/adventure-illustration-and-partner-panel/) | Requests each scene illustration as soon as the scene text arrives so it appears in the right scene, and shows the next battle partner's card and the rest of the party in the side panel | Implemented first through chat with Kiro (vibe coding); the spec was written afterwards from the commit history and the code |
+| [`image-generation-stable-core`](./.kiro/specs/image-generation-stable-core/) | Switches image generation from Titan Image Generator v2, which was not available in Tokyo, to Stable Image Core in `us-west-2`, returning JPEG images | Implemented first through chat with Kiro (vibe coding); the spec was written afterwards from the commit history and the code |
+| [`party-select-opponent-preview`](./.kiro/specs/party-select-opponent-preview/) | Draws the road battle opponent when the party select screen opens and shows it, so the player fights exactly the opponent that was shown | Implemented first through chat with Kiro (vibe coding); the spec was written afterwards from the commit history and the code |
+
+Each spec written afterwards says so in the "How this document was written" note of its `requirements.md`.
+
+### Steering
+
+[`.kiro/steering/`](./.kiro/steering/) gives Kiro the premises of the project in every session. The files are updated whenever the code changes, and the code is the source of truth when they differ.
+
+| Steering | Content |
+|----------|---------|
+| [`product.md`](./.kiro/steering/product.md) | Game flow and scenes, partners (stats, choice effects, traits, elements, cards), battle rules, town and score, save, access, maintenance, and AI generation |
+| [`tech.md`](./.kiro/steering/tech.md) | Frontend and backend stacks, Bedrock models and regions, API routes, the SAM infrastructure, commands, Kiro hooks, and environment variables |
+| [`structure.md`](./.kiro/steering/structure.md) | Folder structure, tests, division of responsibilities, naming conventions, code style, and checkpoints when making changes |
+
+### Hooks
+
+[`.kiro/hooks/`](./.kiro/hooks/) runs checks automatically.
+
+| Hook | Trigger | Content |
+|------|---------|---------|
+| Run tests after the agent finishes | `Stop` | Runs `npm test` (`vitest run`), which ends by itself |
+| Check the build after the agent finishes | `Stop` | Runs `npm run build` to catch syntax errors in `.jsx` files that the tests never import. Added because tests alone missed a build error during the English localization |
+| Keep .kiro out of .gitignore | `PostFileSave` on `.gitignore` | Runs `node .kiro/hooks/check-gitignore.mjs`, which reports any line that lists `.kiro`. The Kiroween rules say that listing `/.kiro` or its subfolders in `.gitignore` can disqualify a submission |
+
+---
 ## Documentation
 
 - [Basic design](./docs/basic-design.md)
